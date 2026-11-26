@@ -32,6 +32,8 @@
 #'
 hill_taxa_parti <- function(comm, q = 0, base = exp(1), rel_then_pool = TRUE,
                             show_warning = TRUE, check_data = TRUE) {
+  if (!missing(base)) warn_base(base)
+  comm <- as_comm_matrix(comm)
   if(check_data){
     if (any(comm < 0))
       stop("Negative value in comm data")
@@ -43,60 +45,44 @@ hill_taxa_parti <- function(comm, q = 0, base = exp(1), rel_then_pool = TRUE,
 
   comm <- comm[rowSums(comm) != 0, colSums(comm) != 0, drop = FALSE]
   N <- nrow(comm)
-  S <- ncol(comm)
-  comm <- as.matrix(comm)
   if (rel_then_pool) {
-    comm_gamma <- colSums(sweep(comm, 1, rowSums(comm, na.rm = TRUE), "/"))/N
-    # relative abun
-  } else {
-    comm_gamma <- colSums(comm)/sum(comm)
-  }
-  if (!all.equal(sum(comm_gamma), 1))
-    stop("Accumlative relative abundance should be 1")
-
-  if (rel_then_pool) {
-    comm_alpha <- sweep(comm, 1, rowSums(comm, na.rm = TRUE), "/")  # relative abun
+    comm_alpha <- comm / rowSums(comm)  # relative abun
+    comm_gamma <- colSums(comm_alpha) / N
   } else {
     comm_alpha <- comm
+    comm_gamma <- colSums(comm) / sum(comm)
   }
+  if (!isTRUE(all.equal(sum(comm_gamma), 1)))
+    stop("Accumlative relative abundance should be 1")
 
   TD_q_gamma <- hill_taxa(comm_gamma, q = q)
 
-  # TD_q_alpha
+  # TD_q_alpha (Chao et al. 2014, Table 2)
+  x <- comm_alpha / sum(comm_alpha)
   if (q == 0) {
-    TD_q_alpha <- sum(hill_taxa(comm_alpha, q = 0))/N  # mean of sp richness
+    TD_q_alpha <- sum(rowSums(comm_alpha > 0)) / N  # mean of sp richness
+  } else if (q == 1) {
+    TD_q_alpha <- exp(-sum(xlogx(x))) / N
   } else {
-    if (q == 1) {
-      TD_q_alpha <- exp(-1 * sum((comm_alpha/sum(comm_alpha)) * log((comm_alpha/sum(comm_alpha)),
-                                                                    base), na.rm = T))/N
-    } else {
-      TD_q_alpha <- (1/N) * (sum((comm_alpha/sum(comm_alpha))^q)^(1/(1 - q)))
-    }
+    TD_q_alpha <- sum(pow0(x, q))^(1 / (1 - q)) / N
   }
 
-  TD_q_beta <- TD_q_gamma/TD_q_alpha
+  TD_q_beta <- TD_q_gamma / TD_q_alpha
 
   if (q == 1) {
-    # why is negative and abs()>1 ??
     if (rel_then_pool) {
-      local_taxa_overlap <- (log(N, base) - log(TD_q_gamma) + log(TD_q_alpha))/log(N,
-                                                                                   base)
+      local_taxa_overlap <- (log(N) - log(TD_q_gamma) + log(TD_q_alpha)) / log(N)
     } else {
-      local_taxa_overlap <- (log(TD_q_alpha, base) - log(TD_q_gamma, base) - sum((rowSums(comm_alpha)/sum(comm_alpha)) *
-                                                                                   log(rowSums(comm_alpha)/sum(comm_alpha), base)))/log(N, base)
+      w <- rowSums(comm_alpha) / sum(comm_alpha)  # site weights
+      local_taxa_overlap <- (log(TD_q_alpha) - log(TD_q_gamma) - sum(xlogx(w))) / log(N)
     }
-  } else {
-    local_taxa_overlap <- (N^(1 * (1 - q)) - TD_q_beta^(1 - q))/(N^(1 * (1 - q)) -
-                                                                   1)
-  }
-
-  if (q == 1) {
     region_taxa_overlap <- local_taxa_overlap
   } else {
-    region_taxa_overlap <- ((1/TD_q_beta)^(1 - q) - (1/N)^(1 * (1 - q)))/(1 - (1/N)^(1 *
-                                                                                       (1 - q)))
+    local_taxa_overlap <- (N^(1 - q) - TD_q_beta^(1 - q)) / (N^(1 - q) - 1)
+    region_taxa_overlap <- ((1 / TD_q_beta)^(1 - q) - (1 / N)^(1 - q)) / (1 - (1 / N)^(1 - q))
   }
 
-  return(data.frame(q = q, TD_gamma = TD_q_gamma, TD_alpha = TD_q_alpha, TD_beta = TD_q_beta,
-                    M_homog = 1/TD_q_beta, local_similarity = local_taxa_overlap, region_similarity = region_taxa_overlap))
+  data.frame(q = q, TD_gamma = TD_q_gamma, TD_alpha = TD_q_alpha, TD_beta = TD_q_beta,
+             M_homog = 1 / TD_q_beta, local_similarity = local_taxa_overlap,
+             region_similarity = region_taxa_overlap)
 }

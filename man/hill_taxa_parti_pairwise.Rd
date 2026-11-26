@@ -33,10 +33,12 @@ to relative abundance.}
 
 \item{show_warning}{whether to print warning, default is \code{TRUE}.}
 
-\item{...}{other arguments in \code{hill_taxa_parti()}.}
+\item{...}{Not used, except for the deprecated \code{base} argument.}
 }
 \value{
-A data frame with results for all pairwise comparisons.
+A data frame (tibble) with results for all pairwise comparisons, or a list of matrices
+  if \code{output = "matrix"}. Sites without any species are removed first. With \code{pairs = "full"},
+  the diagonal compares each site with itself (beta diversity and similarities of 1).
 }
 \description{
 Calculate pairwise taxonomic gamma, alpha, and beta diversity for communities, as

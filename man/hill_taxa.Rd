@@ -14,10 +14,12 @@ hill_taxa(comm, q = 0, MARGIN = 1, base = exp(1))
 
 \item{MARGIN}{default is 1, if sites are columns, set \code{MARGIN} to 2.}
 
-\item{base}{default is \code{exp(1)}, the base of log.}
+\item{base}{Deprecated and ignored. Hill numbers do not depend on the base of the logarithm;
+previous versions returned incorrect values when \code{base} was not \code{exp(1)}.}
 }
 \value{
 A named vector, diversity values for each site in the comm.
+  Sites without any species get \code{NA} when \code{q > 0} (and 0 when \code{q = 0}).
 }
 \description{
 Calculate taxonomic diversity for each site (alpha diversity).

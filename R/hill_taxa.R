@@ -9,9 +9,11 @@ NULL
 #' @param q Hill number, \code{q} = 0 (default) to get species richness,
 #'   \code{q} = 1 to get shannon entropy, \code{q} = 2 will give inverse Simpson.
 #' @param MARGIN default is 1, if sites are columns, set \code{MARGIN} to 2.
-#' @param base default is \code{exp(1)}, the base of log.
+#' @param base Deprecated and ignored. Hill numbers do not depend on the base of the logarithm;
+#'   previous versions returned incorrect values when \code{base} was not \code{exp(1)}.
 #' @export
 #' @return A named vector, diversity values for each site in the comm.
+#'   Sites without any species get \code{NA} when \code{q > 0} (and 0 when \code{q = 0}).
 #' @rdname hill_taxa
 #' @references Chao, Anne, Chun-Huo Chiu, and Lou Jost. Unifying Species Diversity, Phylogenetic Diversity, Functional Diversity, and Related Similarity and Differentiation Measures Through Hill Numbers. Annual Review of Ecology, Evolution, and Systematics 45, no. 1 (2014): 297–324. <doi:10.1146/annurev-ecolsys-120213-091540>.
 #'
@@ -27,54 +29,34 @@ NULL
 #' # same as: vegan::diversity(x = dummy$abun, index = 'invsimpson')
 #'
 hill_taxa <- function(comm, q = 0, MARGIN = 1, base = exp(1)) {
-  comm <- drop(as.matrix(comm))
-  if (length(dim(comm)) > 1) {
-    # get relative abundance
-    if(any(rowSums(comm) == 0) & q != 0){
-      warning("Some sites do not have any species, return NA for them")
-      which_site_no_sp = rownames(comm)[which(rowSums(comm) == 0)]
-      any_site_no_sp = TRUE
-      # comm = comm[rowSums(comm) != 0, , drop = FALSE]
-    } else {
-      any_site_no_sp = FALSE
-    }
-    if(any(colSums(comm) == 0)){
-      warning("Some species were not observed in any site, delete them")
-      comm = comm[, colSums(comm) != 0, drop = FALSE]
-    }
-    total <- apply(comm, MARGIN, sum)
-    comm <- sweep(comm, MARGIN, total, "/")
-  } else {
-    comm <- comm/sum(comm)
+  if (!missing(base)) warn_base(base)
+  comm <- drop(as_comm_matrix(comm))
+  is_vector <- is.null(dim(comm))
+  if (is_vector) {
+    comm <- matrix(comm, nrow = 1)
+  } else if (MARGIN == 2) {
+    comm <- t(comm) # sites as rows from here on
   }
+  if (any(comm < 0, na.rm = TRUE))
+    stop("Negative value in comm data")
+
+  total <- rowSums(comm, na.rm = TRUE)
+  empty <- total == 0
+  if (any(empty) && q != 0)
+    warning("Some sites do not have any species, return NA for them")
 
   if (q == 0) {
-    # richness
-    if (length(dim(comm)) > 1) {
-      hill <- apply(comm > 0, MARGIN, sum, na.rm = TRUE)
-    } else {
-      hill <- sum(comm > 0, na.rm = TRUE)
-    }
+    hill <- rowSums(comm > 0, na.rm = TRUE) # richness
   } else {
+    p <- comm / total # relative abundance
     if (q == 1) {
-      # shannon
-      comm <- -comm * log(comm, base)
-      if (length(dim(comm)) > 1) {
-        hill <- exp(apply(comm, MARGIN, sum, na.rm = TRUE))
-        if(any_site_no_sp) hill[which_site_no_sp] <- NA
-      } else {
-        hill <- exp(sum(comm, na.rm = TRUE))
-      }
+      hill <- exp(-rowSums(xlogx(p), na.rm = TRUE)) # exp(Shannon entropy)
     } else {
-      # q != 0,1, simpson, etc.
-      comm <- comm^q  # p_i^q
-      if (length(dim(comm)) > 1) {
-        hill <- (apply(comm, MARGIN, sum, na.rm = TRUE))^(1/(1 - q))
-        if(any_site_no_sp) hill[which_site_no_sp] <- NA
-      } else {
-        hill <- (sum(comm, na.rm = TRUE))^(1/(1 - q))
-      }
+      hill <- rowSums(pow0(p, q), na.rm = TRUE)^(1 / (1 - q))
     }
+    hill[empty] <- NA
   }
+
+  if (is_vector) hill <- unname(hill)
   hill
 }
