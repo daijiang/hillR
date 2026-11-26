@@ -25,7 +25,9 @@ It can include both continuous and categorical data. It will be transformed into
 matrix using `FD::gowdis(traits)`. If all traits are numeric, then it will use Euclidean distance.}
 
 \item{traits_as_is}{if \code{FALSE} (default) traits data frame will be transformed into a distance
-matrix. Otherwise, will use as is (i.e. traits is a symmetric distance matrix).}
+matrix. Otherwise, will use as is (i.e. traits is a symmetric distance matrix, either a \code{dist}
+object or a matrix, with species names as labels). In both cases, species are matched with the
+columns of \code{comm} by name.}
 
 \item{q}{Hill number, \code{q} = 0 (default) to get species richness,
 \code{q} = 1 to get shannon entropy, \code{q} = 2 will give inverse Simpson.}
@@ -42,10 +44,13 @@ to relative abundance.}
 
 \item{show_warning}{whether to print warning, default is \code{TRUE}.}
 
-\item{...}{additional arguments for \code{hill_func_parti}.}
+\item{...}{additional arguments \code{ord} and \code{stand_dij}, as in \code{hill_func_parti()}.}
 }
 \value{
-a data frame with results for all pairwise comparisons.
+A data frame (tibble) with results for all pairwise comparisons, or a list of matrices
+  if \code{output = "matrix"}. Distances between species are computed once from all species in
+  \code{comm} and shared by all pairs, so they match \code{hill_func_parti()} on all sites.
+  Sites without any species are removed first.
 }
 \description{
 Calculate pairwise functional gamma, alpha, and beta diversity for communities, as

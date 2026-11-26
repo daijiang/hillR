@@ -1,3 +1,83 @@
+#' Species-by-species distance matrix from trait data
+#'
+#' Same rules as before: one numeric trait -> Euclidean; one ordered trait ->
+#' Euclidean on ranks; one categorical trait -> ade4::dist.binary(); several
+#' traits -> Euclidean on scaled traits if all are numeric without NA, otherwise
+#' FD::gowdis(). Binary factors are coded as 0/1.
+#' @noRd
+traits_to_dist <- function(traits, ord = "podani", show_warning = TRUE) {
+  traits <- as.data.frame(traits)
+  if (ncol(traits) == 1) {
+    # only 1 trait
+    if (anyNA(traits[, 1])) {
+      if (show_warning)
+        warning("Species with missing trait values have been excluded.", call. = FALSE)
+      traits <- traits[!is.na(traits[, 1]), , drop = FALSE]
+    }
+    x <- traits[, 1]
+    if (is.logical(x)) x <- factor(x)
+    if (is.numeric(x)) {
+      dij <- dist(traits)
+    } else if (is.ordered(x)) {
+      dij <- dist(data.frame(rank(x), row.names = rownames(traits)))
+    } else {
+      x.f <- as.factor(x)
+      x.dummy <- diag(nlevels(x.f))[x.f, , drop = FALSE]
+      x.dummy.df <- data.frame(x.dummy, row.names = rownames(traits))
+      dij <- ade4::dist.binary(x.dummy.df, method = 2)
+    }
+  } else {
+    # more than 1 trait
+    for (i in seq_len(ncol(traits))) {
+      if (is.factor(traits[, i]) && nlevels(traits[, i]) == 2) {
+        traits[, i] <- as.numeric(traits[, i]) - 1  # so to be 0, 1
+      }
+    }
+    if (all(sapply(traits, is.numeric)) && !anyNA(traits)) {
+      dij <- dist(scale(traits, center = TRUE, scale = TRUE))
+    } else {
+      dij <- FD::gowdis(x = traits, asym.bin = NULL, ord = ord)
+    }
+  }
+  as.matrix(dij)
+}
+
+#' Match community data with traits and return the distance matrix
+#'
+#' Species are matched by name: species in comm without traits are removed from
+#' comm, species in traits but not in comm are ignored, and the distance matrix
+#' is put in the same order as the columns of comm.
+#' @return A list with the (possibly reduced) comm matrix and the distance matrix.
+#' @noRd
+func_prep <- function(comm, traits, traits_as_is, ord = "podani", show_warning = TRUE) {
+  if (is.null(colnames(comm))) stop("\n Comm data have no col names\n")
+  if (traits_as_is) {
+    dij <- as.matrix(traits)
+    if (is.null(rownames(dij)) && is.null(colnames(dij)))
+      stop("\n Traits distance matrix has no labels\n")
+    if (is.null(rownames(dij))) rownames(dij) <- colnames(dij)
+    if (is.null(colnames(dij))) colnames(dij) <- rownames(dij)
+    trait_sp <- rownames(dij)
+  } else {
+    if (is.null(rownames(traits))) stop("\n Traits have no row names\n")
+    trait_sp <- rownames(traits)
+  }
+  if (any(!colnames(comm) %in% trait_sp)) {
+    if (show_warning)
+      warning("\n There are species from community data that are not on traits matrix\n
+              Delete these species from comm data...\n")
+    comm <- comm[, colnames(comm) %in% trait_sp, drop = FALSE]
+  }
+  sp <- colnames(comm)
+  if (traits_as_is) {
+    dij <- dij[sp, sp, drop = FALSE]
+  } else {
+    dij <- traits_to_dist(traits[sp, , drop = FALSE], ord = ord, show_warning = show_warning)
+    comm <- comm[, rownames(dij), drop = FALSE]  # species with missing trait values removed
+  }
+  list(comm = comm, dij = dij)
+}
+
 #' Functional diversity through Hill Numbers
 #'
 #' Calculate functional diversity for each site (alpha diversity).
@@ -7,7 +87,9 @@
 #' It can include both continuous and categorical data. It will be transformed into a distance
 #' matrix using `FD::gowdis(traits)`. If all traits are numeric, then it will use Euclidean distance.
 #' @param traits_as_is if \code{FALSE} (default) traits data frame will be transformed into a distance
-#' matrix. Otherwise, will use as is (i.e. traits is a symmetric distance matrix).
+#' matrix. Otherwise, will use as is (i.e. traits is a symmetric distance matrix, either a \code{dist}
+#' object or a matrix, with species names as labels). In both cases, species are matched with the
+#' columns of \code{comm} by name.
 #' @param check_data whether to check data first? Default is \code{TRUE}.
 #' @param div_by_sp as FD calculated in this way will be highly correlated with taxonomic diversity,
 #' one potential simple way to correct this is to divide the results by the number of species.
@@ -25,6 +107,7 @@
 #'  MD_q (mean functional diversity per species, the effective sum of pairwise distances between
 #'  a fixed species and all other species); FD_q (total functional diversity, the effective total functional
 #'  distance between species of the assemblage). See Chiu and Chao 2014 page 4 for more information.
+#'  Sites without any species get \code{NA}.
 #'
 #' @examples
 #' dummy = FD::dummy
@@ -36,6 +119,9 @@
 #'
 hill_func <- function(comm, traits, traits_as_is = FALSE, q = 0, base = exp(1), check_data = TRUE,
                       div_by_sp = FALSE, ord = c("podani", "metric"), fdis = TRUE, stand_dij = FALSE) {
+  if (!missing(base)) warn_base(base)
+  ord <- match.arg(ord)
+  comm <- as_comm_matrix(comm)
   if (check_data) {
     if (any(comm < 0))
       stop("Negative value in comm data")
@@ -44,195 +130,65 @@ hill_func <- function(comm, traits, traits_as_is = FALSE, q = 0, base = exp(1), 
       warning("Some species in comm data were not observed in any site,\n delete them...")
 
     if (any(rowSums(comm) == 0))
-      warning("Some sites in comm data do not have any species,\n delete them...")
+      warning("Some sites in comm data do not have any species, return NA for them")
 
-    comm <- comm[rowSums(comm) != 0, colSums(comm) != 0, drop = FALSE]
-
-    if(traits_as_is){
-      if(is.null(attributes(traits)$Labels)) stop("\n Traits distance matrix has no labels\n")
-    } else {
-      if (is.null(rownames(traits))) stop("\n Traits have no row names\n")
-    }
-    if (is.null(colnames(comm))) {
-      stop("\n Comm data have no col names\n")
-    }
+    comm <- comm[, colSums(comm) != 0, drop = FALSE]
   }
 
-  if(traits_as_is){
-    trait_sp = attributes(traits)$Labels
-  } else {
-    trait_sp = rownames(traits)
-  }
-  if (any(!colnames(comm) %in% trait_sp)) {
-    warning("\n There are species from community data that are not on traits matrix\n
-                Delete these species from comm data...\n")
-    if(any(!trait_sp %in% colnames(comm))){
-      warning("\n There are species in the traits data not in the communit data\n
-                    Delete these species from trait data...\n")
-      trait_sp = trait_sp[trait_sp %in% colnames(comm)]
-    }
-    comm <- comm[, trait_sp]
-  }
+  prep <- func_prep(comm, traits, traits_as_is, ord = ord)
+  comm <- prep$comm
+  dij <- prep$dij
+  if(all(is.na(dij[upper.tri(dij)])))
+    stop("All pairwise distance is NA, do all species have the same trait values?")
 
-  # all(rownames(traits) == names(comm))
-
-  if (traits_as_is) {
-    # traits is already a distance matrix
-    dij <- traits
-    if(!inherits(dij, "dist")) stop("`traits` is not a distance object yet `trait_as_is` is TRUE\n")
-  } else {
-    # traits is not a distance matrix
-    traits <- traits[trait_sp, , drop = FALSE]
-
-    if (ncol(traits) == 1) {
-      # only 1 trait
-      if (any(is.na(traits))) {
-        warning("Warning: Species with missing trait values have been excluded.",
-                "\n")
-        traits <- na.omit(traits)
-        comm <- comm[, colnames(comm) %in% rownames(traits)]
-      }
-      if (is.numeric(traits[, 1])) {
-        # 1 numeric trait
-        dij <- dist(traits)
-      }
-      if (is.factor(traits[, 1]) | is.character(traits[, 1])) {
-        # 1 categorical trait
-        if (is.ordered(traits[, 1])) {
-          traits2 <- data.frame(rank(traits[, 1]))
-          rownames(traits2) <- rownames(traits)
-          names(traits2) <- names(traits)
-          dij <- dist(traits2)
-        } else {
-          traits[, 1] <- as.factor(traits[, 1])
-          x.f <- as.factor(traits[, 1])
-          x.dummy <- diag(nlevels(x.f))[x.f, ]
-          x.dummy.df <- data.frame(x.dummy, row.names = rownames(traits))
-          dij <- ade4::dist.binary(x.dummy.df, method = 2)
-        }
-      }
-    } else {
-      # more than 1 trait:
-      for (i in 1:ncol(traits)) {
-        if (is.factor(traits[, i]) & nlevels(traits[, i]) == 2) {
-          traits[, i] <- as.numeric(traits[, i]) - 1  # so to be 0, 1
-        }
-      }
-      if (all(sapply(traits, is.numeric)) & all(!is.na(traits))) {
-        dij <- dist(scale(traits, center = TRUE, scale = TRUE))
-      } else {
-        ord <- match.arg(ord)
-        dij <- FD::gowdis(x = traits, asym.bin = NULL, ord = ord)
-      }
-      # dij = gowdis(x=traits, ...)
-    }
-
-    # if (!is.euclid(dij)) { if (corr == 'lingoes') { dij2 <- lingoes(dij)
-    # warning('Species x species distance matrix was not Euclidean. Lingoes correction was
-    # applied.','\n') } if (corr == 'cailliez') { dij2 <- cailliez(dij) warning('Species
-    # x species distance matrix was not Euclidean. Cailliez correction was
-    # applied.','\n') } if (corr == 'sqrt') { dij2 <- sqrt(dij) # check if sqrt
-    # correction actually worked if(!is.euclid(dij2) ) stop('Species x species distance
-    # matrix was still is not Euclidean after 'sqrt' correction. Use another correction
-    # method.','\n') if (is.euclid(dij2) ) warning('Species x species distance matrix was
-    # not Euclidean. 'sqrt' correction was applied.','\n') } if (corr == 'none') { dij2
-    # <- quasieuclid(dij) warning('Species x species distance was not Euclidean, but no
-    # correction was applied. Only the PCoA axes with positive eigenvalues were
-    # kept.','\n') } dij = dij2 }
-  }
+  N <- nrow(comm)
+  has_sp <- rowSums(comm) > 0  # empty sites get NA
 
   if (fdis) {
     # calculate fdis
-    FDis <- FD::fdisp(d = dij, a = as.matrix(comm))$FDis
+    FDis <- rep(NA_real_, N)
+    if (any(has_sp))
+      FDis[has_sp] <- FD::fdisp(d = stats::as.dist(dij), a = comm[has_sp, , drop = FALSE])$FDis
   }
 
-  comm <- as.matrix(comm)
-  N <- nrow(comm)
-  S <- ncol(comm)
   SR <- rowSums(comm > 0)  # species richness of each site
   if(q == 0) comm[comm > 0] = 1 # so that quadratic entropy Q does not use pi pj
-  comm <- sweep(comm, 1, rowSums(comm, na.rm = TRUE), "/")  # relative abun
+  P <- comm / rowSums(comm)  # relative abun
+  P[!has_sp, ] <- 0
 
-  dij <- as.matrix(dij)
-  if(all(is.na(dij[upper.tri(dij)])))
-    stop("All pairwise distance is NA, do all species have the same trait values?")
   if (stand_dij)
-    dij <- dij/max(dij)
+    dij <- dij/max(dij, na.rm = TRUE)
 
-  # inter = comm %*% dij # \sum_i,j_S(p_i * dij) Q = rowSums(sweep(comm,1,inter,'*',
-  # check.margin = F))/2 # \sum_j_S\sum_i,j_S(p_i * dij)
-  Q <- vector("numeric", length = N)
-  names(Q) <- dimnames(comm)[[1]]
-  for (k in 1:N) {
-    Q[k] <- (comm[k, ]) %*% dij %*% matrix(comm[k, ], ncol = 1)  # /2
-    # Q[k] = sum(dij * outer(comm[k,], comm[k,], '*'))/2
-  }
+  # Rao's Q for each site: sum_ij dij * pi * pj
+  Q <- row_quad(P, dij)
+  names(Q) <- rownames(comm)
 
-  ## D_q
-  FD_q <- MD_q <- D_q <- vector("numeric", length = N)
-  names(D_q) <- dimnames(comm)[[1]]
-  names(MD_q) <- dimnames(comm)[[1]]
-  names(FD_q) <- dimnames(comm)[[1]]
-
+  # D_q, Chiu & Chao 2014: sums over pairs of species present in the site
   if (q == 0) {
-    for (k in 1:N) {
-      df2 <- comm[k, ][comm[k, ] > 0]
-      dis2 <- dij[names(df2), names(df2)]
-      if (Q[k] == 0) {
-        D_q[k] <- 0
-      } else {
-        D_q[k] <- sum(dis2/Q[k])^0.5
-      }
-      MD_q[k] <- D_q[k] * Q[k]
-      FD_q[k] <- (D_q[k])^2 * Q[k]
-    }
+    D_q <- sqrt(row_quad((P > 0) * 1, dij) / Q)
+  } else if (q == 1) {
+    # exp(-0.5 * sum_ij (dij/Q) * pi*pj * log(pi*pj)) = exp(-sum_i pi*log(pi) * (D p)_i / Q)
+    D_q <- exp(-rowSums(xlogx(P) * (P %*% dij)) / Q)
   } else {
-    if (q == 1) {
-      for (k in 1:N) {
-        df2 <- comm[k, ][comm[k, ] > 0]
-        dis2 <- dij[names(df2), names(df2)]
-        if (Q[k] == 0) {
-          D_q[k] <- 0
-        } else {
-          D_q[k] <- exp(-0.5 * sum(dis2/Q[k] * outer(df2, df2, FUN = "*") * log(outer(df2,
-                                                                                      df2, FUN = "*"), base)))
-          # exp(-0.5 * (dij/Q) * pi*pj * log(pi*pj)
-        }
-        MD_q[k] <- D_q[k] * Q[k]
-        FD_q[k] <- (D_q[k])^2 * Q[k]
-      }
-    } else {
-      # q != 0 or 1
-      for (k in 1:N) {
-        df2 <- comm[k, ][comm[k, ] > 0]
-        dis2 <- dij[names(df2), names(df2)]
-        if (Q[k] == 0) {
-          D_q[k] <- 0
-        } else {
-          din <- sum(dis2/Q[k] * (outer(df2, df2, FUN = "*")^q))
-          if (din == 0) {
-            D_q[k] <- 0
-          } else {
-            D_q[k] <- din^(1/(2 * (1 - q)))
-          }
-        }
-        MD_q[k] <- D_q[k] * Q[k]
-        FD_q[k] <- (D_q[k])^2 * Q[k]
-      }
-    }
+    din <- row_quad(pow0(P, q), dij) / Q
+    D_q <- din^(1 / (2 * (1 - q)))
+    D_q[din == 0] <- 0
   }
+  D_q[Q == 0] <- 0
+  D_q[!has_sp] <- NA
+  Q[!has_sp] <- NA
+  names(D_q) <- rownames(comm)
+  MD_q <- D_q * Q
+  FD_q <- (D_q)^2 * Q
 
+  if (div_by_sp) {
+    D_q <- D_q / SR
+    MD_q <- MD_q / SR
+    FD_q <- FD_q / choose(SR, 2)
+  }
   if (fdis) {
-    if (div_by_sp == TRUE) {
-      return(rbind(Q, FDis, D_q/SR, MD_q/SR, FD_q/choose(SR, 2)))
-    } else {
-      return(rbind(Q, FDis, D_q, MD_q, FD_q))
-    }
+    rbind(Q, FDis, D_q, MD_q, FD_q)
   } else {
-    if (div_by_sp == TRUE) {
-      return(rbind(Q, D_q/SR, MD_q/SR, FD_q/choose(SR, 2)))
-    } else {
-      return(rbind(Q, D_q, MD_q, FD_q))
-    }
+    rbind(Q, D_q, MD_q, FD_q)
   }
 }

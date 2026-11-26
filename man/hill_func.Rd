@@ -25,7 +25,9 @@ It can include both continuous and categorical data. It will be transformed into
 matrix using `FD::gowdis(traits)`. If all traits are numeric, then it will use Euclidean distance.}
 
 \item{traits_as_is}{if \code{FALSE} (default) traits data frame will be transformed into a distance
-matrix. Otherwise, will use as is (i.e. traits is a symmetric distance matrix).}
+matrix. Otherwise, will use as is (i.e. traits is a symmetric distance matrix, either a \code{dist}
+object or a matrix, with species names as labels). In both cases, species are matched with the
+columns of \code{comm} by name.}
 
 \item{q}{Hill number, \code{q} = 0 (default) to get species richness,
 \code{q} = 1 to get shannon entropy, \code{q} = 2 will give inverse Simpson.}
@@ -52,6 +54,7 @@ A matrix, with these information for each site: Q (Rao's Q); D_q (functional hil
  MD_q (mean functional diversity per species, the effective sum of pairwise distances between
  a fixed species and all other species); FD_q (total functional diversity, the effective total functional
  distance between species of the assemblage). See Chiu and Chao 2014 page 4 for more information.
+ Sites without any species get \code{NA}.
 }
 \description{
 Calculate functional diversity for each site (alpha diversity).

@@ -25,7 +25,9 @@ It can include both continuous and categorical data. It will be transformed into
 matrix using `FD::gowdis(traits)`. If all traits are numeric, then it will use Euclidean distance.}
 
 \item{traits_as_is}{if \code{FALSE} (default) traits data frame will be transformed into a distance
-matrix. Otherwise, will use as is (i.e. traits is a symmetric distance matrix).}
+matrix. Otherwise, will use as is (i.e. traits is a symmetric distance matrix, either a \code{dist}
+object or a matrix, with species names as labels). In both cases, species are matched with the
+columns of \code{comm} by name.}
 
 \item{q}{Hill number, \code{q} = 0 (default) to get species richness,
 \code{q} = 1 to get shannon entropy, \code{q} = 2 will give inverse Simpson.}
