@@ -1,10 +1,89 @@
 context("testing phylogenetic diversity")
 dummy = FD::dummy
 n = ncol(dummy$abun)
+set.seed(20251126)
 tree = ape::rtree(n, tip.label = paste0("sp", 1:n))
+
+# Independent reference implementation of Chao et al. (2010) qPD(T) for one site,
+# using the full tree as the reference: abundance of each branch is the sum of
+# the relative abundances of its descendant tips (accumulated in postorder).
+ref_phylo_pd = function(x, tree, q) {
+  tree = ape::reorder.phylo(tree, "postorder")
+  ntip = ape::Ntip(tree)
+  node_abun = numeric(ntip + tree$Nnode)
+  node_abun[seq_len(ntip)] = x[tree$tip.label] / sum(x)
+  for (k in seq_len(nrow(tree$edge))) {
+    node_abun[tree$edge[k, 1]] = node_abun[tree$edge[k, 1]] + node_abun[tree$edge[k, 2]]
+  }
+  a = node_abun[tree$edge[, 2]]
+  L = tree$edge.length[a > 0]
+  a = a[a > 0]
+  TT = sum(L * a)
+  if (q == 1) exp(-sum(L * (a / TT) * log(a / TT))) else sum(L * (a / TT)^q)^(1 / (1 - q))
+}
 
 test_that("PD of each site", {
   a = hillR::hill_phylo(comm = dummy$abun, tree, q = 0)
+  expect_length(a, nrow(dummy$abun))
+  expect_named(a, rownames(dummy$abun))
+  expect_true(all(is.finite(a)))
+})
+
+toy_tree = ape::read.tree(text = "((A:1,B:1):2,C:3);")
+toy_comm = matrix(c(1, 1, 0,
+                    1, 0, 1,
+                    0, 0, 5), nrow = 3, byrow = TRUE,
+                  dimnames = list(c("s1", "s2", "s3"), c("A", "B", "C")))
+
+test_that("hill_phylo matches hand calculation on a toy tree (shared reference tree)", {
+  # s1: A, B (0.5 each) -> branches A(1), B(1) at 0.5, stem AB(2) at 1; T = 3
+  # q = 0: 1 + 1 + 2 = 4; q = 2: 1 / (2 * 1 * (0.5/3)^2 + 2 * (1/3)^2) = 3.6
+  # s3: C only -> one lineage of length 3, so PD = 3 for any q
+  expect_equal(unname(hillR::hill_phylo(toy_comm, toy_tree, q = 0)[c("s1", "s3")]), c(4, 3))
+  expect_equal(unname(hillR::hill_phylo(toy_comm, toy_tree, q = 2)[c("s1", "s3")]), c(3.6, 3))
+  expect_equal(unname(hillR::hill_phylo(toy_comm, toy_tree, q = 1)["s3"]), 3)
+})
+
+test_that("hill_phylo matches an independent implementation (shared reference tree)", {
+  for (q in c(0, 0.5, 1, 2, 3)) {
+    a = hillR::hill_phylo(dummy$abun, tree, q = q)
+    b = apply(as.matrix(dummy$abun), 1, ref_phylo_pd, tree = tree, q = q)
+    expect_equal(a, b, info = paste("q =", q))
+  }
+})
+
+test_that("hill_phylo is continuous at q = 1", {
+  expect_equal(hillR::hill_phylo(dummy$abun, tree, q = 1),
+               hillR::hill_phylo(dummy$abun, tree, q = 1 - 1e-7), tolerance = 1e-5)
+})
+
+test_that("hill_phylo with q = 0 does not depend on rel_then_pool", {
+  for (trim in c(FALSE, TRUE)) {
+    expect_equal(hillR::hill_phylo(dummy$abun, tree, q = 0, trim_to_site = trim),
+                 hillR::hill_phylo(dummy$abun, tree, q = 0, rel_then_pool = FALSE, trim_to_site = trim),
+                 info = paste("trim_to_site =", trim))
+  }
+})
+
+test_that("trim_to_site = TRUE matches analyzing each site on its own", {
+  for (q in c(0, 1, 2)) {
+    for (rtp in c(TRUE, FALSE)) {
+      a = hillR::hill_phylo(dummy$abun, tree, q = q, rel_then_pool = rtp,
+                            trim_to_site = TRUE, show_warning = FALSE)
+      b = sapply(rownames(dummy$abun), function(s) {
+        unname(hillR::hill_phylo(dummy$abun[s, , drop = FALSE], tree, q = q,
+                                 rel_then_pool = rtp, show_warning = FALSE))
+      })
+      expect_equal(a, b, info = paste("q =", q, "rel_then_pool =", rtp))
+    }
+  }
+})
+
+test_that("trim_to_site on the toy tree", {
+  a = hillR::hill_phylo(toy_comm, toy_tree, q = 0, trim_to_site = TRUE)
+  # s1 measured on (A:1,B:1) only; s3 has a single species -> NA
+  expect_equal(unname(a["s1"]), 2)
+  expect_true(is.na(a["s3"]))
 })
 
 test_that("phylogenetic similarity should be between 0 and 1; q = 0", {

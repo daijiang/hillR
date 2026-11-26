@@ -1,8 +1,8 @@
 Package: hillR
 Type: Package
 Title: Diversity Through Hill Numbers
-Version: 0.6.0
-Date: 2025-11-10
+Version: 0.6.1
+Date: 2026-11-26
 Authors@R: person(given = "Daijiang",
                   family = "Li",
                   role = c("aut", "cre"),
@@ -21,7 +21,6 @@ Imports:
     ape,
     tibble,
     geiger
-RoxygenNote: 7.3.3
 Suggests:
     testthat,
     covr,
@@ -29,3 +28,4 @@ Suggests:
 URL: https://github.com/daijiang/hillR
 BugReports: https://github.com/daijiang/hillR/issues
 Encoding: UTF-8
+Config/roxygen2/version: 8.0.0

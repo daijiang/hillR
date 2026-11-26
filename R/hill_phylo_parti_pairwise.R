@@ -45,7 +45,7 @@ hill_phylo_parti_pairwise <- function(comm, tree, q = 0, output = c("data.frame"
             warning("Some species in the comm but not in the phylogeny, \n remove them from the comm",
                     immediate. = TRUE)
     }
-    comm <- comm[, tree$tip.label] # only select species in the tree, in that order
+    comm <- comm[, tree$tip.label, drop = FALSE] # only select species in the tree, in that order
     comm <- as.matrix(comm)
     if (rel_then_pool) {
         comm <- sweep(comm, 1, rowSums(comm, na.rm = TRUE), "/")  # relative abun

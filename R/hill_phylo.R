@@ -27,11 +27,21 @@ dat_prep_phylo <- function(comm, tree) {
 #' @inheritParams hill_taxa
 #' @param tree A phylogeny with class 'phylo'.
 #' @param return_dt Whether to return the Phylogenetic Hill numbers Dt, default is `FALSE`.
+#' @param trim_to_site Whether to measure each site on the subtree spanned by its own species only.
+#'   Default is `FALSE`: all sites share the same reference tree (the phylogeny of all species in `comm`),
+#'   so branches between the root of that tree and the most recent common ancestor of a site's species
+#'   are included. This follows Chao et al. (2010) and makes values comparable across sites.
+#'   If `TRUE`, those branches are excluded for each site, so the result for a site is the same as
+#'   analyzing that site on its own (i.e., with the phylogeny trimmed to its species);
+#'   sites with only one species will then get `NA`.
 #' @inheritParams hill_taxa_parti
 #' @author Chiu & Chao & Daijiang Li
-#' @return A vector of hill number based phylogenetic diversity (`PD(T)`, effective total branch length) for all sites. If a site has less than 2 species in the final dataset, NA will be returned.
+#' @return A vector of hill number based phylogenetic diversity (`PD(T)`, effective total branch length) for all sites.
+#'   If `trim_to_site = TRUE`, sites with only one species get `NA`.
 #' @export
 #' @references Chao, Anne, Chun-Huo Chiu, and Lou Jost. Unifying Species Diversity, Phylogenetic Diversity, Functional Diversity, and Related Similarity and Differentiation Measures Through Hill Numbers. Annual Review of Ecology, Evolution, and Systematics 45, no. 1 (2014): 297–324. <doi:10.1146/annurev-ecolsys-120213-091540>.
+#'
+#' Chao, Anne, Chun-Huo Chiu, and Lou Jost. Phylogenetic Diversity Measures Based on Hill Numbers. Philosophical Transactions of the Royal Society B 365, no. 1558 (2010): 3599-3609. <doi:10.1098/rstb.2010.0272>.
 #' @examples
 #' comm = dummy = FD::dummy$abun
 #' tree = ape::rtree(n = ncol(comm), tip.label = paste0('sp', 1:8))
@@ -39,9 +49,11 @@ dat_prep_phylo <- function(comm, tree) {
 #' hill_phylo(comm, tree, q = 0.999)
 #' hill_phylo(comm, tree, q = 1)
 #' hill_phylo(comm, tree, q = 2)
+#' # each site measured on the subtree of its own species
+#' hill_phylo(comm, tree, q = 1, trim_to_site = TRUE)
 #'
 hill_phylo <- function(comm, tree, q = 0, base = exp(1), rel_then_pool = TRUE,
-                       show_warning = TRUE, return_dt = FALSE) {
+                       show_warning = TRUE, return_dt = FALSE, trim_to_site = FALSE) {
     if (any(comm < 0))
         stop("Negative value in comm data")
     # if(any(colSums(comm) == 0) & show_warning) warning('Some species in comm data were
@@ -68,10 +80,10 @@ hill_phylo <- function(comm, tree, q = 0, base = exp(1), rel_then_pool = TRUE,
     if (length(setdiff(colnames(comm), comm_sp))) {
         if (show_warning)
             warning("Some species in the comm but not in the phylogeny, \n remove them from the comm")
-        comm <- comm[, comm_sp]
+        comm <- comm[, comm_sp, drop = FALSE]
     }
 
-    comm <- comm[, tree$tip.label]  # resort sp
+    comm <- comm[, tree$tip.label, drop = FALSE]  # resort sp
     comm <- as.matrix(comm)
 
     if(ncol(comm) < 2) stop("The final community data have less than 2 species, which does not make much sense for phylogenetic diversity calculation")
@@ -88,22 +100,22 @@ hill_phylo <- function(comm, tree, q = 0, base = exp(1), rel_then_pool = TRUE,
     PD <- D_t <- numeric(N)
     names(PD) <- row.names(comm)
     names(D_t) <- row.names(comm)
+    site_total <- rowSums(comm)
     for (i in 1:N) {
-      # In cases that a community does not have species from the old clades,
-      # when analyze that community separately, the old clades would be trimmed from the tree,
-      # leading to an internal node to be the root of that sub-tree. When analyzed separately,
-      # the root of that sub-tree, which is an internal node here, will not be calculated.
-      # However, in the case of analyzing all communities together, this internal node will
-      # be included, with an accumulative relative abundance of 1.
-      # To make sure we get the same results whether analyzing all communities together,
-      # or analyzing them individually, we set this internal node's accumulative abundance to 0,
-      # i.e., not included it in the calculation.
-        pabun[, i][which(abs(pabun[, i] - 1) < 0.000001)] = 0
+        if (trim_to_site) {
+          # Branches carrying the whole abundance of a site are ancestral to all of its
+          # species, i.e. they lie between the root of the shared tree and the site's most
+          # recent common ancestor. Dropping them gives the same result as analyzing the
+          # site alone with the phylogeny trimmed to its species. Compare against the
+          # site's own total so this also works when rel_then_pool = FALSE.
+          stem <- pabun[, i] >= site_total[i] * (1 - 1e-8)
+          pabun[stem, i] <- 0
+        }
 
         TT <- sum(pabun[, i] * plength)
         I <- which(pabun[, i] > 0)
         if(length(I) == 0) {
-          PD[i] <- NA # only one species
+          PD[i] <- NA # only one species and trim_to_site = TRUE
           D_t[i] <- NA
           next()
         }

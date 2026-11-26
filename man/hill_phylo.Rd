@@ -11,7 +11,8 @@ hill_phylo(
   base = exp(1),
   rel_then_pool = TRUE,
   show_warning = TRUE,
-  return_dt = FALSE
+  return_dt = FALSE,
+  trim_to_site = FALSE
 )
 }
 \arguments{
@@ -31,9 +32,18 @@ to relative abundance.}
 \item{show_warning}{whether to print warning, default is \code{TRUE}.}
 
 \item{return_dt}{Whether to return the Phylogenetic Hill numbers Dt, default is `FALSE`.}
+
+\item{trim_to_site}{Whether to measure each site on the subtree spanned by its own species only.
+Default is `FALSE`: all sites share the same reference tree (the phylogeny of all species in `comm`),
+so branches between the root of that tree and the most recent common ancestor of a site's species
+are included. This follows Chao et al. (2010) and makes values comparable across sites.
+If `TRUE`, those branches are excluded for each site, so the result for a site is the same as
+analyzing that site on its own (i.e., with the phylogeny trimmed to its species);
+sites with only one species will then get `NA`.}
 }
 \value{
-A vector of hill number based phylogenetic diversity (`PD(T)`, effective total branch length) for all sites. If a site has less than 2 species in the final dataset, NA will be returned.
+A vector of hill number based phylogenetic diversity (`PD(T)`, effective total branch length) for all sites.
+  If `trim_to_site = TRUE`, sites with only one species get `NA`.
 }
 \description{
 Calculate alpha phylogenetic diversity based on Hill numbers
@@ -45,10 +55,14 @@ hill_phylo(comm, tree, q = 0)
 hill_phylo(comm, tree, q = 0.999)
 hill_phylo(comm, tree, q = 1)
 hill_phylo(comm, tree, q = 2)
+# each site measured on the subtree of its own species
+hill_phylo(comm, tree, q = 1, trim_to_site = TRUE)
 
 }
 \references{
 Chao, Anne, Chun-Huo Chiu, and Lou Jost. Unifying Species Diversity, Phylogenetic Diversity, Functional Diversity, and Related Similarity and Differentiation Measures Through Hill Numbers. Annual Review of Ecology, Evolution, and Systematics 45, no. 1 (2014): 297–324. <doi:10.1146/annurev-ecolsys-120213-091540>.
+
+Chao, Anne, Chun-Huo Chiu, and Lou Jost. Phylogenetic Diversity Measures Based on Hill Numbers. Philosophical Transactions of the Royal Society B 365, no. 1558 (2010): 3599-3609. <doi:10.1098/rstb.2010.0272>.
 }
 \author{
 Chiu & Chao & Daijiang Li

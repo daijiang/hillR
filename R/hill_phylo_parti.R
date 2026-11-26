@@ -44,10 +44,10 @@ hill_phylo_parti <- function(comm, tree, q = 0, base = exp(1), rel_then_pool = T
     if (length(setdiff(colnames(comm), comm_sp))) {
       if (show_warning)
         warning("Some species in the comm but not in the phylogeny, \n remove them from the comm")
-      comm <- comm[, comm_sp]
+      comm <- comm[, comm_sp, drop = FALSE]
     }
 
-    comm <- comm[, tree$tip.label]  # resort sp
+    comm <- comm[, tree$tip.label, drop = FALSE]  # resort sp
     comm <- as.matrix(comm)
 
     if (rel_then_pool) {
