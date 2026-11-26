@@ -36,10 +36,12 @@ to relative abundance.}
 
 \item{show_warning}{whether to print warning, default is \code{TRUE}.}
 
-\item{...}{additional arguments for \code{hill_func_parti}.}
+\item{...}{Not used, except for the deprecated \code{base} argument.}
 }
 \value{
-A data frame or a matrix with results for all pairwise comparisons.
+A data frame (tibble) with results for all pairwise comparisons, or a list of matrices
+  if \code{output = "matrix"}. Each pair is measured on the phylogeny of the species in that pair,
+  as in \code{hill_phylo_parti()}. Sites without any species are removed first.
 }
 \description{
 Calculate pairwise phylogenetic diversity.

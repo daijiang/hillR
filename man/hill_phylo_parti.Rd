@@ -31,8 +31,8 @@ to relative abundance.}
 
 \item{show_warning}{whether to print warning, default is \code{TRUE}.}
 
-\item{check_data}{Whether to check the community data and phylogeny. Default is `TRUE`.
-Can be set to `FALSE` to speed up `hill_phylo_parti_pairwise()`.}
+\item{check_data}{Whether to check and clean the community data and phylogeny. Default is `TRUE`.
+If `FALSE`, `comm` must have no empty sites or species, and one column per tip of `tree`.}
 }
 \value{
 A data frame with one row (across all sites) and six columns: q, gamma diversity, alpha diversity,

@@ -44,7 +44,7 @@ sites with only one species will then get `NA`.}
 }
 \value{
 A vector of hill number based phylogenetic diversity (`PD(T)`, effective total branch length) for all sites.
-  If `trim_to_site = TRUE`, sites with only one species get `NA`.
+  Sites without any species get `NA`. If `trim_to_site = TRUE`, sites with only one species also get `NA`.
 }
 \description{
 Calculate alpha phylogenetic diversity based on Hill numbers

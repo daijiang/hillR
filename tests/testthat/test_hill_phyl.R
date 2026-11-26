@@ -137,3 +137,51 @@ test_that("when N = 2, hill_phylo_parti equals Sorensen", {
   # regional_similarity equals with phylo Jaccard (1 - UniFrac)
   expect_equal(1 - toy.phylobetamulti2$phylo.beta.JAC, toy.hill$region_similarity)
 })
+
+test_that("hill_phylo keeps empty sites as NA", {
+  m = as.matrix(dummy$abun)
+  m[3, ] = 0
+  expect_warning(a <- hill_phylo(m, tree, q = 1), "do not have any species")
+  expect_length(a, nrow(m))
+  expect_true(is.na(a[3]))
+  expect_equal(a[-3], hill_phylo(dummy$abun[-3, ], tree, q = 1))
+  dt = suppressWarnings(hill_phylo(m, tree, q = 1, return_dt = TRUE))
+  expect_equal(dim(dt), c(2, nrow(m)))
+  expect_true(all(is.na(dt[, 3])))
+})
+
+test_that("`base` is deprecated and does not change phylogenetic results", {
+  expect_warning(a <- hill_phylo(dummy$abun, tree, q = 1, base = 2), "deprecated")
+  expect_equal(a, hill_phylo(dummy$abun, tree, q = 1))
+  expect_warning(b <- hill_phylo_parti(dummy$abun, tree, q = 1, base = 2), "deprecated")
+  expect_equal(b, hill_phylo_parti(dummy$abun, tree, q = 1))
+})
+
+test_that("hill_phylo_parti applies rel_then_pool also when check_data = FALSE", {
+  cm = as.matrix(dummy$abun)[, tree$tip.label]
+  for (rtp in c(TRUE, FALSE)) {
+    expect_equal(hill_phylo_parti(cm, tree, q = 1, rel_then_pool = rtp, check_data = FALSE),
+                 hill_phylo_parti(cm, tree, q = 1, rel_then_pool = rtp))
+  }
+})
+
+test_that("hill_phylo_parti_pairwise equals hill_phylo_parti on each pair", {
+  for (q in c(0, 1, 2)) {
+    for (rtp in c(TRUE, FALSE)) {
+      pw = hill_phylo_parti_pairwise(dummy$abun, tree, q = q, rel_then_pool = rtp, .progress = FALSE)
+      expect_equal(nrow(pw), choose(nrow(dummy$abun), 2))
+      ref = do.call(rbind, lapply(seq_len(nrow(pw)), function(k) {
+        hill_phylo_parti(dummy$abun[c(pw$site1[k], pw$site2[k]), ], tree, q = q,
+                         rel_then_pool = rtp, show_warning = FALSE)
+      }))
+      cols = c("PD_gamma", "PD_alpha", "PD_beta", "local_similarity", "region_similarity")
+      expect_equal(as.data.frame(pw)[, cols], ref[, cols], info = paste("q =", q, "rel_then_pool =", rtp))
+    }
+  }
+})
+
+test_that("hill_phylo_parti_pairwise honours rel_then_pool", {
+  a = hill_phylo_parti_pairwise(dummy$abun, tree, q = 1, .progress = FALSE)
+  b = hill_phylo_parti_pairwise(dummy$abun, tree, q = 1, rel_then_pool = FALSE, .progress = FALSE)
+  expect_false(isTRUE(all.equal(a$PD_beta, b$PD_beta)))
+})

@@ -19,8 +19,7 @@ Imports:
     plyr,
     ade4,
     ape,
-    tibble,
-    geiger
+    tibble
 Suggests:
     testthat,
     covr,

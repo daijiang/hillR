@@ -3,8 +3,8 @@
 #' Calculate overall phylogenetic diversity and site similarity across multiple sites.
 #'
 #' @inheritParams hill_phylo
-#' @param check_data Whether to check the community data and phylogeny. Default is `TRUE`.
-#' Can be set to `FALSE` to speed up `hill_phylo_parti_pairwise()`.
+#' @param check_data Whether to check and clean the community data and phylogeny. Default is `TRUE`.
+#' If `FALSE`, `comm` must have no empty sites or species, and one column per tip of `tree`.
 #' @export
 #' @author Chiu & Chao, Daijiang Li
 #' @references Chao, Anne, Chun-Huo Chiu, and Lou Jost. Unifying Species Diversity, Phylogenetic Diversity, Functional Diversity, and Related Similarity and Differentiation Measures Through Hill Numbers. Annual Review of Ecology, Evolution, and Systematics 45, no. 1 (2014): 297–324. <doi:10.1146/annurev-ecolsys-120213-091540>.
@@ -20,6 +20,8 @@
 #'
 hill_phylo_parti <- function(comm, tree, q = 0, base = exp(1), rel_then_pool = TRUE,
                              show_warning = TRUE, check_data = TRUE) {
+  if (!missing(base)) warn_base(base)
+  comm <- as_comm_matrix(comm)
   if(check_data){
     if (any(comm < 0))
       stop("Negative value in comm data")
@@ -48,39 +50,32 @@ hill_phylo_parti <- function(comm, tree, q = 0, base = exp(1), rel_then_pool = T
     }
 
     comm <- comm[, tree$tip.label, drop = FALSE]  # resort sp
-    comm <- as.matrix(comm)
-
-    if (rel_then_pool) {
-      comm <- sweep(comm, 1, rowSums(comm, na.rm = TRUE), "/")  # relative abun
-    }
   }
 
-  pabun <- dat_prep_phylo(comm, tree)
+  if (rel_then_pool) {
+    comm <- comm / rowSums(comm)  # relative abun
+  }
 
+  pabun <- dat_prep_phylo(comm, tree)  # branches x sites
   plength <- tree$edge.length
 
   N <- ncol(pabun)
   Tabun <- rowSums(pabun)
   stopifnot(length(Tabun) == length(plength))
   gT <- sum(Tabun * plength)
-  gI <- which(Tabun > 0)
 
   if (q == 1) {
-    gPD <- exp(-sum(plength[gI] * (Tabun[gI]/gT) * log(Tabun[gI]/gT, base)))
-    L <- matrix(rep(plength, N), ncol = N)
-    aI <- which(pabun > 0)
-    aPD <- exp(-sum(L[aI] * (pabun[aI]/gT) * log(pabun[aI]/gT, base)))/N
-    bPD <- gPD/aPD
-    phyloCqN <- 1 - log(bPD, base)/log(N, base)
+    gPD <- exp(-sum(plength * xlogx(Tabun / gT)))
+    aPD <- exp(-sum(plength * xlogx(pabun / gT))) / N
+    bPD <- gPD / aPD
+    phyloCqN <- 1 - log(bPD) / log(N)
     phyloUqN <- phyloCqN
   } else {
-    gPD <- sum(plength[gI] * (Tabun[gI]/gT)^q)^(1/(1 - q))
-    L <- matrix(rep(plength, N), ncol = N)
-    aI <- which(pabun > 0)
-    aPD <- sum(L[aI] * (pabun[aI]/gT)^q)^(1/(1 - q))/N
-    bPD <- gPD/aPD
-    phyloCqN <- 1 - (bPD^(1 - q) - 1)/(N^(1 - q) - 1)
-    phyloUqN <- 1 - (bPD^(q - 1) - 1)/(N^(q - 1) - 1)
+    gPD <- sum(plength * pow0(Tabun / gT, q))^(1 / (1 - q))
+    aPD <- sum(plength * pow0(pabun / gT, q))^(1 / (1 - q)) / N
+    bPD <- gPD / aPD
+    phyloCqN <- 1 - (bPD^(1 - q) - 1) / (N^(1 - q) - 1)
+    phyloUqN <- 1 - (bPD^(q - 1) - 1) / (N^(q - 1) - 1)
   }
 
   return(data.frame(q = q, PD_gamma = gPD, PD_alpha = aPD, PD_beta = bPD, local_similarity = phyloCqN,
