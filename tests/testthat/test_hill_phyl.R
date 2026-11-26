@@ -202,3 +202,16 @@ test_that("hill_phylo gives the same results when sites are processed in chunks"
     }
   }
 })
+
+test_that("hill_phylo handles zero-length branches", {
+  t0 = tree
+  t0$edge.length[c(1, 3, 5)] = 0
+  for (q in c(0, 1, 2)) {
+    expect_equal(hill_phylo(dummy$abun, t0, q = q),
+                 apply(as.matrix(dummy$abun), 1, ref_phylo_pd, tree = t0, q = q), info = paste("q =", q))
+  }
+  # all branch lengths 0: PD is 0 for q = 0 (total branch length), undefined for q > 0
+  t0$edge.length[] = 0
+  expect_equal(unname(hill_phylo(dummy$abun, t0, q = 0)), rep(0, nrow(dummy$abun)))
+  expect_true(all(is.na(hill_phylo(dummy$abun, t0, q = 1))))
+})

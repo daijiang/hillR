@@ -146,6 +146,7 @@ hill_phylo <- function(comm, tree, q = 0, base = exp(1), rel_then_pool = TRUE,
     # Sites are processed in chunks to limit memory use.
     N <- nrow(comm)
     TT <- PD <- numeric(N)
+    has_branch <- logical(N)  # site has abundance on at least one branch
     chunk <- max(1L, floor(getOption("hillR.chunk_cells", 2e7) / length(node_length)))
     for (start in seq(1, N, by = chunk)) {
         idx <- start:min(N, start + chunk - 1)
@@ -160,6 +161,7 @@ hill_phylo <- function(comm, tree, q = 0, base = exp(1), rel_then_pool = TRUE,
         }
         T_idx <- drop(a %*% node_length)  # D_t: total abundance-weighted branch length
         TT[idx] <- T_idx
+        has_branch[idx] <- drop(a %*% rep(1, ncol(a))) > 0
         if (q == 0) {
             PD[idx] <- drop(sign(a) %*% node_length)  # a >= 0, so sign(a) is 1 where a > 0
         } else {
@@ -174,8 +176,10 @@ hill_phylo <- function(comm, tree, q = 0, base = exp(1), rel_then_pool = TRUE,
             }
         }
     }
-    # empty sites, and single-species sites when trim_to_site = TRUE
-    PD[TT == 0 | !has_sp] <- NA
+    # NA for empty sites, and single-species sites when trim_to_site = TRUE (no branch
+    # left). If all of a site's branches have length 0, PD is 0 for q = 0 (total branch
+    # length) but undefined (0/0) for q > 0.
+    PD[!has_sp | !has_branch | (q != 0 & TT == 0)] <- NA
     names(PD) <- rownames(comm)
 
     if(return_dt){
