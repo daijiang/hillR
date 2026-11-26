@@ -11,18 +11,57 @@ dat_prep_phylo <- function(comm, tree) {
     if (!is.null(colnames(comm))) comm <- comm[, tree$tip.label, drop = FALSE]
     if (ncol(comm) != ntip)
         stop("comm must have one column for each tip of the tree")
-    # abundance below each node: tips first, then accumulate from children to
-    # parents in postorder (each child is visited before its parent)
-    node_abun <- matrix(0, nrow = ntip + tree$Nnode, ncol = nrow(comm))
-    node_abun[seq_len(ntip), ] <- t(comm)
-    for (k in ape::reorder.phylo(tree, "postorder", index.only = TRUE)) {
-        parent <- tree$edge[k, 1]
-        node_abun[parent, ] <- node_abun[parent, ] + node_abun[tree$edge[k, 2], ]
-    }
+    node_abun <- node_abundance(comm, tree)
     # one row per branch (in the order of tree$edge), one column per site
-    out <- node_abun[tree$edge[, 2], , drop = FALSE]
+    out <- t(node_abun[, tree$edge[, 2], drop = FALSE])
     colnames(out) <- rownames(comm)
     out
+}
+
+#' Order in which to add children to parents, level by level
+#'
+#' Nodes are grouped by height (number of branches to their deepest tip), so all
+#' children of a node are complete before it is processed. Within a height,
+#' branches are split into passes in which each parent appears at most once, so
+#' each pass can be applied to whole blocks of columns at once.
+#' @return A list of passes, each with integer vectors `parent` and `child`.
+#' @noRd
+phylo_passes <- function(tree) {
+    edge <- tree$edge
+    height <- integer(length(tree$tip.label) + tree$Nnode)
+    for (k in ape::reorder.phylo(tree, "postorder", index.only = TRUE)) {
+        h <- height[edge[k, 2]] + 1L
+        if (h > height[edge[k, 1]]) height[edge[k, 1]] <- h
+    }
+    parent_height <- height[edge[, 1]]
+    passes <- list()
+    for (h in sort(unique(parent_height))) {
+        e <- which(parent_height == h)
+        rank <- stats::ave(e, edge[e, 1], FUN = seq_along) # i-th child of its parent
+        for (r in sort(unique(rank))) {
+            er <- e[rank == r]
+            passes[[length(passes) + 1]] <- list(parent = edge[er, 1], child = edge[er, 2])
+        }
+    }
+    passes
+}
+
+#' Abundance below every node of the tree
+#'
+#' @param comm Numeric matrix, sites as rows and one column per tip, in the order
+#'   of `tree$tip.label`.
+#' @param passes Output of `phylo_passes(tree)`.
+#' @return A matrix with sites as rows and one column per node (tips first, then
+#'   internal nodes, numbered as in `tree$edge`).
+#' @noRd
+node_abundance <- function(comm, tree, passes = phylo_passes(tree)) {
+    ntip <- length(tree$tip.label)
+    node_abun <- matrix(0, nrow = nrow(comm), ncol = ntip + tree$Nnode)
+    node_abun[, seq_len(ntip)] <- comm
+    for (p in passes) {
+        node_abun[, p$parent] <- node_abun[, p$parent] + node_abun[, p$child]
+    }
+    node_abun
 }
 
 #' Phylogenetic diversity through Hill Numbers
@@ -63,23 +102,23 @@ hill_phylo <- function(comm, tree, q = 0, base = exp(1), rel_then_pool = TRUE,
     if (!inherits(tree, "phylo"))
         stop("tree must be an object with phylo as class")
     comm <- as_comm_matrix(comm)
-    if (any(comm < 0))
+    if (min(comm) < 0)
         stop("Negative value in comm data")
 
     # remove species with no observations; keep empty sites (they get NA)
-    if (any(colSums(comm) == 0) & show_warning)
+    sp_total <- colSums(comm)
+    if (any(sp_total == 0) & show_warning)
         warning("Some species in comm data were not observed in any site,\n delete them...")
     if (any(rowSums(comm) == 0) & show_warning)
         warning("Some sites in comm data do not have any species, return NA for them")
-    comm <- comm[, colSums(comm) != 0, drop = FALSE]
 
-    comm_sp <- intersect(colnames(comm), tree$tip.label)
+    comm_sp <- intersect(colnames(comm)[sp_total != 0], tree$tip.label)
     if (length(setdiff(tree$tip.label, comm_sp))) {
         if (show_warning)
             warning("Some species in the phylogeny but not in comm, \n remove them from the phylogeny...")
         tree <- ape::keep.tip(tree, comm_sp)
     }
-    if (length(setdiff(colnames(comm), comm_sp))) {
+    if (length(setdiff(colnames(comm)[sp_total != 0], comm_sp))) {
         if (show_warning)
             warning("Some species in the comm but not in the phylogeny, \n remove them from the comm")
     }
@@ -87,32 +126,53 @@ hill_phylo <- function(comm, tree, q = 0, base = exp(1), rel_then_pool = TRUE,
 
     if(ncol(comm) < 2) stop("The final community data have less than 2 species, which does not make much sense for phylogenetic diversity calculation")
 
-    if(q == 0) comm[comm > 0] = 1
+    if(q == 0) comm <- (comm > 0) * 1
     site_total <- rowSums(comm)
     has_sp <- site_total > 0
     if (rel_then_pool) {
-        comm[has_sp, ] <- comm[has_sp, , drop = FALSE] / site_total[has_sp]  # relative abun
+        comm <- comm / ifelse(has_sp, site_total, 1)  # relative abun
         site_total[has_sp] <- 1
     }
 
-    pabun <- dat_prep_phylo(comm, tree)  # branches x sites
-    plength <- tree$edge.length
-    if (trim_to_site) {
-        # Branches carrying the whole abundance of a site are ancestral to all of its
-        # species, i.e. they lie between the root of the shared tree and the site's most
-        # recent common ancestor. Dropping them gives the same result as analyzing the
-        # site alone with the phylogeny trimmed to its species. Compare against the
-        # site's own total so this also works when rel_then_pool = FALSE.
-        stem <- sweep(pabun, 2, site_total * (1 - 1e-8), ">=") & rep(has_sp, each = nrow(pabun))
-        pabun[stem] <- 0
-    }
+    # Branch length of the branch leading to each node (0 for the root), so that
+    # sums over branches become products with node abundances.
+    node_length <- numeric(length(tree$tip.label) + tree$Nnode)
+    node_length[tree$edge[, 2]] <- tree$edge.length
+    passes <- phylo_passes(tree)
 
-    TT <- colSums(pabun * plength)  # D_t: total abundance-weighted branch length
-    x <- sweep(pabun, 2, TT, "/")
-    if (q == 1) {
-        PD <- exp(-colSums(plength * xlogx(x)))
-    } else {
-        PD <- colSums(plength * pow0(x, q))^(1 / (1 - q))
+    # For each site, with a = abundance below a branch, L = its length and
+    # T = sum(L * a): PD = (sum(L * (a/T)^q))^(1/(1-q)) = (T^-q * sum(L * a^q))^(1/(1-q)),
+    # and for q = 1, sum(L * (a/T) * log(a/T)) = sum(L * a * log(a)) / T - log(T).
+    # Sites are processed in chunks to limit memory use.
+    N <- nrow(comm)
+    TT <- PD <- numeric(N)
+    chunk <- max(1L, floor(getOption("hillR.chunk_cells", 2e7) / length(node_length)))
+    for (start in seq(1, N, by = chunk)) {
+        idx <- start:min(N, start + chunk - 1)
+        a <- node_abundance(comm[idx, , drop = FALSE], tree, passes)  # sites x nodes
+        if (trim_to_site) {
+            # Branches carrying the whole abundance of a site are ancestral to all of its
+            # species, i.e. they lie between the root of the shared tree and the site's most
+            # recent common ancestor. Dropping them gives the same result as analyzing the
+            # site alone with the phylogeny trimmed to its species. Compare against the
+            # site's own total so this also works when rel_then_pool = FALSE.
+            a[a >= site_total[idx] * (1 - 1e-8) & has_sp[idx]] <- 0
+        }
+        T_idx <- drop(a %*% node_length)  # D_t: total abundance-weighted branch length
+        TT[idx] <- T_idx
+        if (q == 0) {
+            PD[idx] <- drop(sign(a) %*% node_length)  # a >= 0, so sign(a) is 1 where a > 0
+        } else {
+            nz <- which(a > 0)  # only transform non-zero entries (0 * log(0) = 0, 0^q = 0)
+            v <- a[nz]
+            if (q == 1) {
+                a[nz] <- v * log(v)
+                PD[idx] <- exp(-(drop(a %*% node_length) / T_idx - log(T_idx)))
+            } else {
+                a[nz] <- v^q
+                PD[idx] <- (T_idx^(-q) * drop(a %*% node_length))^(1 / (1 - q))
+            }
+        }
     }
     # empty sites, and single-species sites when trim_to_site = TRUE
     PD[TT == 0 | !has_sp] <- NA

@@ -185,3 +185,20 @@ test_that("hill_phylo_parti_pairwise honours rel_then_pool", {
   b = hill_phylo_parti_pairwise(dummy$abun, tree, q = 1, rel_then_pool = FALSE, .progress = FALSE)
   expect_false(isTRUE(all.equal(a$PD_beta, b$PD_beta)))
 })
+
+# Run `expr` with hill_phylo() processing one site per chunk.
+withr_local_chunk = function(cells, expr) {
+  old = options(hillR.chunk_cells = cells)
+  on.exit(options(old))
+  expr
+}
+
+test_that("hill_phylo gives the same results when sites are processed in chunks", {
+  for (q in c(0, 1, 2)) {
+    for (trim in c(FALSE, TRUE)) {
+      a = hill_phylo(dummy$abun, tree, q = q, trim_to_site = trim, return_dt = TRUE)
+      b = withr_local_chunk(1, hill_phylo(dummy$abun, tree, q = q, trim_to_site = trim, return_dt = TRUE))
+      expect_equal(a, b, info = paste("q =", q, "trim_to_site =", trim))
+    }
+  }
+})

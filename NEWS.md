@@ -23,7 +23,8 @@
 
 - The pairwise functions are vectorised over sites; `hill_phylo_parti_pairwise()` no longer prunes the tree for every pair. In simulated data, `hill_taxa_parti_pairwise()` with 100 sites took 0.2 s instead of 5 s, and `hill_phylo_parti_pairwise()` with 40 sites took 0.02 s instead of 3 s.
 - `hill_func_parti()` computes alpha diversity in closed form instead of building an N x S x N x S array, so memory no longer grows with the square of sites times species.
-- `hill_func()`, `hill_taxa()` and `hill_phylo()` use matrix operations instead of loops over sites; branch abundances are accumulated in one pass over the tree.
+- `hill_func()`, `hill_taxa()` and `hill_phylo()` use matrix operations instead of loops over sites.
+- `hill_phylo()` accumulates abundances up the tree level by level and processes sites in chunks to limit memory; with 5000 sites and 10000 species it takes about 2 s instead of about 22 s in hillR 0.5.2.
 - `plyr` and `geiger` are no longer dependencies.
 
 # hillR 0.6.1
