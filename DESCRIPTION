@@ -1,7 +1,7 @@
 Package: hillR
 Type: Package
 Title: Diversity Through Hill Numbers
-Version: 0.6.1
+Version: 0.7.0
 Date: 2026-11-26
 Authors@R: person(given = "Daijiang",
                   family = "Li",
