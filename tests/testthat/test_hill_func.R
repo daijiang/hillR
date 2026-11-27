@@ -123,3 +123,17 @@ test_that("hill_func_parti_pairwise works on a matrix without row names", {
   expect_equal(nrow(hill_func_parti_pairwise(m, dummy$trait, q = 0, .progress = FALSE)),
                choose(nrow(m), 2))
 })
+
+test_that("distances for a single categorical trait equal ade4::dist.binary(method = 2)", {
+  skip_if_not_installed("ade4")
+  tr = data.frame(f = factor(c("a", "b", "a", "c", "b", "c", "a", "b"), levels = c("a", "b", "c", "d")),
+                  row.names = colnames(dummy$abun))
+  x.dummy = diag(nlevels(tr$f))[tr$f, , drop = FALSE]
+  d_ade4 = ade4::dist.binary(data.frame(x.dummy, row.names = rownames(tr)), method = 2)
+  for (q in c(0, 1, 2)) {
+    expect_equal(hill_func(dummy$abun, tr, q = q), hill_func(dummy$abun, d_ade4, traits_as_is = TRUE, q = q),
+                 info = paste("q =", q))
+    expect_equal(hill_func_parti(dummy$abun, tr, q = q),
+                 hill_func_parti(dummy$abun, d_ade4, traits_as_is = TRUE, q = q), info = paste("q =", q))
+  }
+})

@@ -1,7 +1,7 @@
 #' Species-by-species distance matrix from trait data
 #'
 #' Same rules as before: one numeric trait -> Euclidean; one ordered trait ->
-#' Euclidean on ranks; one categorical trait -> ade4::dist.binary(); several
+#' Euclidean on ranks; one categorical trait -> simple matching distance; several
 #' traits -> Euclidean on scaled traits if all are numeric without NA, otherwise
 #' FD::gowdis(). Binary factors are coded as 0/1.
 #' @noRd
@@ -21,10 +21,12 @@ traits_to_dist <- function(traits, ord = "podani", show_warning = TRUE) {
     } else if (is.ordered(x)) {
       dij <- dist(data.frame(rank(x), row.names = rownames(traits)))
     } else {
+      # Simple matching distance on the dummy-coded categories, sqrt(1 - s)
+      # (Sokal & Michener; same as ade4::dist.binary(method = 2) used previously):
+      # 0 for species in the same category, sqrt(2 / number of levels) otherwise.
       x.f <- as.factor(x)
-      x.dummy <- diag(nlevels(x.f))[x.f, , drop = FALSE]
-      x.dummy.df <- data.frame(x.dummy, row.names = rownames(traits))
-      dij <- ade4::dist.binary(x.dummy.df, method = 2)
+      dij <- sqrt(2 / nlevels(x.f)) * outer(as.integer(x.f), as.integer(x.f), "!=")
+      dimnames(dij) <- list(rownames(traits), rownames(traits))
     }
   } else {
     # more than 1 trait

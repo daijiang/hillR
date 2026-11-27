@@ -16,13 +16,13 @@ Depends:
     R (>= 3.1)
 Imports:
     FD,
-    ade4,
     ape,
     tibble
 Suggests:
     testthat (>= 3.0.0),
     covr,
-    betapart
+    betapart,
+    ade4
 URL: https://github.com/daijiang/hillR
 BugReports: https://github.com/daijiang/hillR/issues
 Encoding: UTF-8

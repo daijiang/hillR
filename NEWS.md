@@ -26,7 +26,7 @@
 - `hill_func_parti()` computes alpha diversity in closed form instead of building an N x S x N x S array, so memory no longer grows with the square of sites times species.
 - `hill_func()`, `hill_taxa()` and `hill_phylo()` use matrix operations instead of loops over sites.
 - `hill_phylo()` accumulates abundances up the tree level by level and processes sites in chunks to limit memory; with 5000 sites and 10000 species it takes about 2 s instead of about 22 s in hillR 0.5.2.
-- `plyr` and `geiger` are no longer dependencies.
+- `plyr`, `geiger` and `ade4` are no longer dependencies (the simple matching distance for a single categorical trait, previously from `ade4::dist.binary()`, is computed directly and gives the same values).
 
 # hillR 0.6.1
 
