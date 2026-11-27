@@ -43,6 +43,14 @@ beta diversity, local similarity (similar to Sorensen), and region similarity (s
 \description{
 Calculate overall phylogenetic diversity and site similarity across multiple sites.
 }
+\details{
+\strong{Reference tree.} With \code{check_data = TRUE}, the phylogeny is pruned to the species
+present in \code{comm}, so gamma, alpha and beta diversity are measured on the tree spanning those
+species; branches above their most recent common ancestor are not included. This differs from
+\code{\link{hill_phylo}}, which measures each site on one shared reference tree that includes the
+branches from its root down to each site's species (unless \code{trim_to_site = TRUE}). With
+\code{check_data = FALSE}, \code{tree} is used as given.
+}
 \examples{
 comm = dummy = FD::dummy$abun
 tree = ape::rtree(n = ncol(comm), tip.label = paste0('sp', 1:8))

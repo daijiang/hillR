@@ -80,6 +80,20 @@ node_abundance <- function(comm, tree, passes = phylo_passes(tree)) {
 #'   sites with only one species will then get `NA`.
 #' @inheritParams hill_taxa_parti
 #' @author Chiu & Chao & Daijiang Li
+#' @details
+#' \strong{Reference tree.} \code{hill_phylo()} measures all sites on one shared reference tree:
+#' the phylogeny of all species present in \code{comm} (species in \code{tree} but not in
+#' \code{comm} are pruned first). For each site, the branches between the root of that tree and
+#' the most recent common ancestor of the site's own species are included, so values are
+#' comparable across sites (Chao et al. 2010). This also means that the value for a site depends
+#' on which other sites are in \code{comm}, because together they determine the root of the
+#' reference tree. Analyzing a site on its own gives a different value, because the tree is then
+#' pruned to that site's species. Use \code{trim_to_site = TRUE} to measure each site on the
+#' subtree of its own species instead, which gives the same value as analyzing the site on its own.
+#'
+#' In contrast, \code{\link{hill_phylo_parti}} and \code{\link{hill_phylo_parti_pairwise}} measure
+#' each comparison on the phylogeny of the species in the sites being compared (all sites, or the
+#' two sites of a pair), without the branches above the most recent common ancestor of those species.
 #' @return A vector of hill number based phylogenetic diversity (`PD(T)`, effective total branch length) for all sites.
 #'   Sites without any species get `NA`. If `trim_to_site = TRUE`, sites with only one species also get `NA`.
 #' @export

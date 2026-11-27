@@ -5,6 +5,12 @@
 #' @inheritParams hill_phylo
 #' @inheritParams hill_taxa_parti_pairwise
 #' @param ... Not used, except for the deprecated \code{base} argument.
+#' @details
+#' \strong{Reference tree.} Each pair of sites is measured on the phylogeny of the species in that
+#' pair, as \code{\link{hill_phylo_parti}} does for those two sites: branches above the most recent
+#' common ancestor of the pair's species are not included, so different pairs can be measured on
+#' different subtrees. This differs from \code{\link{hill_phylo}}, which measures every site on one
+#' shared reference tree.
 #' @return A data frame (tibble) with results for all pairwise comparisons, or a list of matrices
 #'   if \code{output = "matrix"}. Each pair is measured on the phylogeny of the species in that pair,
 #'   as in \code{hill_phylo_parti()}. Sites without any species are removed first.

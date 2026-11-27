@@ -20,6 +20,10 @@
 - `hill_taxa_parti()` and `hill_func_parti()` report their own error instead of "invalid argument type" when relative abundances do not sum to 1.
 - The pairwise functions work on matrices without row names, no longer drop pairs whose results are `NaN`, remove empty sites as their warning says, and respect `show_warning`.
 
+## Documentation
+
+- The help pages of `hill_phylo()`, `hill_phylo_parti()` and `hill_phylo_parti_pairwise()` explain which phylogeny each measures on: `hill_phylo()` uses one shared reference tree for all sites, while `hill_phylo_parti()` and `hill_phylo_parti_pairwise()` use the tree of the species in the sites being compared.
+
 ## Performance
 
 - The pairwise functions are vectorised over sites; `hill_phylo_parti_pairwise()` no longer prunes the tree for every pair. In simulated data, `hill_taxa_parti_pairwise()` with 100 sites took 0.2 s instead of 5 s, and `hill_phylo_parti_pairwise()` with 40 sites took 0.02 s instead of 3 s.

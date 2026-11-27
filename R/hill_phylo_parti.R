@@ -8,6 +8,13 @@
 #' @export
 #' @author Chiu & Chao, Daijiang Li
 #' @references Chao, Anne, Chun-Huo Chiu, and Lou Jost. Unifying Species Diversity, Phylogenetic Diversity, Functional Diversity, and Related Similarity and Differentiation Measures Through Hill Numbers. Annual Review of Ecology, Evolution, and Systematics 45, no. 1 (2014): 297–324. <doi:10.1146/annurev-ecolsys-120213-091540>.
+#' @details
+#' \strong{Reference tree.} With \code{check_data = TRUE}, the phylogeny is pruned to the species
+#' present in \code{comm}, so gamma, alpha and beta diversity are measured on the tree spanning those
+#' species; branches above their most recent common ancestor are not included. This differs from
+#' \code{\link{hill_phylo}}, which measures each site on one shared reference tree that includes the
+#' branches from its root down to each site's species (unless \code{trim_to_site = TRUE}). With
+#' \code{check_data = FALSE}, \code{tree} is used as given.
 #' @return A data frame with one row (across all sites) and six columns: q, gamma diversity, alpha diversity,
 #' beta diversity, local similarity (similar to Sorensen), and region similarity (similar to Jaccard).
 #' @examples

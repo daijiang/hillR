@@ -48,6 +48,13 @@ A data frame (tibble) with results for all pairwise comparisons, or a list of ma
 \description{
 Calculate pairwise phylogenetic diversity.
 }
+\details{
+\strong{Reference tree.} Each pair of sites is measured on the phylogeny of the species in that
+pair, as \code{\link{hill_phylo_parti}} does for those two sites: branches above the most recent
+common ancestor of the pair's species are not included, so different pairs can be measured on
+different subtrees. This differs from \code{\link{hill_phylo}}, which measures every site on one
+shared reference tree.
+}
 \examples{
 \dontrun{
 comm = dummy = FD::dummy$abun
