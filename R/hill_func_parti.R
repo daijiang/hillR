@@ -1,4 +1,4 @@
-#' Decompostion of functional diversity through Hill Numbers
+#' Decomposition of functional diversity through Hill Numbers
 #'
 #' Calculate functional gamma, alpha, and beta diversity for all communities, as
 #'  well as site similarity. These values are based on ALL communities.
@@ -56,7 +56,7 @@ hill_func_parti <- function(comm, traits, traits_as_is = FALSE, q = 0, base = ex
   }
 
   if (!isTRUE(all.equal(sum(comm_gamma), 1)))
-    stop("Accumlative relative abundance should be 1")
+    stop("Accumulative relative abundance should be 1")
 
   Q_gamma <- as.vector(comm_gamma %*% dij %*% comm_gamma)
   FD_q_gamma <- func_gamma(matrix(comm_gamma, nrow = 1), dij, Q_gamma, q)

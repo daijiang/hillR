@@ -1,4 +1,3 @@
-context("testing phylogenetic diversity")
 dummy = FD::dummy
 n = ncol(dummy$abun)
 set.seed(20251126)

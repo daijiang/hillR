@@ -2,7 +2,7 @@
 % Please edit documentation in R/hill_taxa_parti.R
 \name{hill_taxa_parti}
 \alias{hill_taxa_parti}
-\title{Decompostion of Taxonomic diversity through Hill Numbers}
+\title{Decomposition of Taxonomic diversity through Hill Numbers}
 \usage{
 hill_taxa_parti(
   comm,

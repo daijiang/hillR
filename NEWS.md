@@ -38,7 +38,11 @@ This release includes the changes made for 0.6.0, which was not released on CRAN
 - `hill_phylo()` stops with an informative error if fewer than 2 species remain after cleaning the data.
 - The `hill_*()`, `hill_*_parti()` and `hill_*_parti_pairwise()` functions now remove sites without any species (with a warning) in addition to species not observed in any site. This fixes errors in `hill_taxa_parti()` and `hill_func_parti()` when `comm` contains empty sites.
 
-# hillR 0.5.0
+# hillR 0.5.2
+
+- Maintenance release: use `inherits()` to check classes and fix typos.
+
+# hillR 0.5.1
 
 - Skip tests that used `vegetarian` package, which was off CRAN.
 - `hill_phylo` has an argument `return_dt` now, so that users can decide whether to return the Phylogenetic Hill numbers Dt, default is `FALSE`.

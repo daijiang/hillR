@@ -1,4 +1,4 @@
-#' Decompostion of Taxonomic diversity through Hill Numbers
+#' Decomposition of Taxonomic diversity through Hill Numbers
 #'
 #' Calculate taxonomic gamma, alpha, and beta diversity across all communities, as
 #' well as site similarity. If comm has 2 sites, this function gives pair comparison.
@@ -53,7 +53,7 @@ hill_taxa_parti <- function(comm, q = 0, base = exp(1), rel_then_pool = TRUE,
     comm_gamma <- colSums(comm) / sum(comm)
   }
   if (!isTRUE(all.equal(sum(comm_gamma), 1)))
-    stop("Accumlative relative abundance should be 1")
+    stop("Accumulative relative abundance should be 1")
 
   TD_q_gamma <- hill_taxa(comm_gamma, q = q)
 

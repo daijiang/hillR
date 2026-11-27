@@ -20,10 +20,11 @@ Imports:
     ape,
     tibble
 Suggests:
-    testthat,
+    testthat (>= 3.0.0),
     covr,
     betapart
 URL: https://github.com/daijiang/hillR
 BugReports: https://github.com/daijiang/hillR/issues
 Encoding: UTF-8
+Config/testthat/edition: 3
 Config/roxygen2/version: 8.0.0

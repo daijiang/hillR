@@ -1,10 +1,9 @@
-^CRAN-RELEASE$
 ^cran-comments\.md$
 ^.*\.Rproj$
 ^\.Rproj\.user$
 ^LICENSE\.md$
 ^README\.Rmd$
-^\.travis\.yml$
 ^codecov\.yml$
 ^joss
 ^CRAN-SUBMISSION$
+^\.github$

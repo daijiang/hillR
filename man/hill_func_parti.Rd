@@ -2,7 +2,7 @@
 % Please edit documentation in R/hill_func_parti.R
 \name{hill_func_parti}
 \alias{hill_func_parti}
-\title{Decompostion of functional diversity through Hill Numbers}
+\title{Decomposition of functional diversity through Hill Numbers}
 \usage{
 hill_func_parti(
   comm,

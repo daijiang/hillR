@@ -1,4 +1,3 @@
-context("comparing taxa diversity")
 dummy = FD::dummy
 
 test_that("vegetarian package vs hillR, taxa alpha diversity, q = 0", {

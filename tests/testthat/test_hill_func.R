@@ -1,4 +1,3 @@
-context("testing functional diversity")
 dummy = FD::dummy
 
 test_that("FDis, FD vs hillR", {
@@ -70,7 +69,7 @@ test_that("hill_func works with extra species in traits and species never observ
                hill_func(dummy$abun, num_tr, q = 1, fdis = FALSE))
   cm0 = dummy$abun
   cm0[, "sp8"] = 0
-  a = expect_warning(hill_func(cm0, dummy$trait, q = 1), "not observed")
+  expect_warning(a <- hill_func(cm0, dummy$trait, q = 1), "not observed")
   expect_equal(dim(a), c(5, nrow(cm0)))
 })
 
