@@ -1,23 +1,32 @@
 
 <!-- README.md is generated from README.Rmd. Please edit that file -->
 
-[![DOI](http://joss.theoj.org/papers/10.21105/joss.01041/status.svg)](https://doi.org/10.21105/joss.01041)
+[![DOI](https://joss.theoj.org/papers/10.21105/joss.01041/status.svg)](https://doi.org/10.21105/joss.01041)
 [![R-CMD-check](https://github.com/daijiang/hillR/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/daijiang/hillR/actions/workflows/R-CMD-check.yaml)
 [![Coverage
 status](https://codecov.io/gh/daijiang/hillR/branch/master/graph/badge.svg)](https://app.codecov.io/github/daijiang/hillR?branch=master)
 [![CRAN
 status](https://www.r-pkg.org/badges/version/hillR)](https://cran.r-project.org/package=hillR)
 [![CRAN RStudio mirror
-downloads](http://cranlogs.r-pkg.org/badges/hillR)](https://www.r-pkg.org/pkg/hillR)
+downloads](https://cranlogs.r-pkg.org/badges/hillR)](https://www.r-pkg.org/pkg/hillR)
 [![CRAN RStudio mirror
-downloads](http://cranlogs.r-pkg.org/badges/grand-total/hillR?color=green)](https://www.r-pkg.org/pkg/hillR)
+downloads](https://cranlogs.r-pkg.org/badges/grand-total/hillR?color=green)](https://www.r-pkg.org/pkg/hillR)
 
 # hillR
 
 This package contains R functions to calculate taxonomic, functional,
 and phylogenetic diversity and site similarity through Hill Numbers. The
-underlying methods are based on Chao, Chiu and Jost 2014 and Chiu & Chao
-2014.
+underlying methods are based on Chao, Chiu and Jost 2014, Chiu & Chao
+2014, and Chao, Chiu and Jost 2010 (phylogenetic diversity).
+
+For each facet of diversity there are three functions: one for the
+diversity of each site (alpha diversity), one for the decomposition of
+diversity across all sites into gamma, alpha and beta diversity (with
+site similarity), and one for all pairwise comparisons of sites. The
+argument `q` sets how much weight is given to species abundance: `q = 0`
+ignores abundance (e.g., species richness), `q = 1` weighs species by
+their abundance (exponential of Shannon entropy), and `q = 2` gives more
+weight to abundant species (inverse Simpson).
 
 # Installation
 
@@ -25,7 +34,7 @@ To install this package, run the following code:
 
 ``` r
 install.packages("hillR")
-# or install from GitHub
+# or install the development version (built from GitHub) from r-universe
 install.packages("hillR", repos = c('https://daijiang.r-universe.dev', 'https://cloud.r-project.org'))
 ```
 
@@ -68,6 +77,23 @@ hill_phylo(comm, tree, q = 0) # phylogenetic alpha diversity
 ## 6.262164 5.080340
 ```
 
+`hill_phylo()` measures all sites on one shared reference tree, the
+phylogeny of all species in `comm`, so values are comparable across
+sites. To measure each site on the subtree of its own species instead
+(the same as analyzing that site on its own), use `trim_to_site = TRUE`:
+
+``` r
+hill_phylo(comm, tree, q = 0, trim_to_site = TRUE)
+##     com1     com2     com3     com4     com5     com6     com7     com8 
+## 5.430079 2.999013 4.461773 2.551395 5.727154 5.985609 4.763594 5.943549 
+##     com9    com10 
+## 6.262164 4.977415
+```
+
+`hill_phylo_parti()` and `hill_phylo_parti_pairwise()` measure each
+comparison on the phylogeny of the species in the sites being compared.
+See `?hill_phylo` for details.
+
 ## Calculate taxonomic, functional, and phylogenetic diversity across multiple sites
 
 ``` r
@@ -109,16 +135,16 @@ hill_func_parti_pairwise(comm, traits, q = 0, show_warning = FALSE, .progress = 
 ## # A tibble: 45 × 8
 ##        q site1 site2 FD_gamma FD_alpha FD_beta local_similarity
 ##    <dbl> <chr> <chr>    <dbl>    <dbl>   <dbl>            <dbl>
-##  1     0 com1  com2     15.9     10.3     1.54            0.821
-##  2     0 com1  com3     10.7      7.96    1.35            0.883
-##  3     0 com2  com3     11.1      7.03    1.58            0.807
-##  4     0 com1  com4     11.6      7.90    1.47            0.843
-##  5     0 com2  com4     11.7      6.85    1.70            0.765
-##  6     0 com3  com4      6.60     4.45    1.48            0.839
-##  7     0 com1  com5     17.3     11.3     1.54            0.821
-##  8     0 com2  com5      7.86     5.92    1.33            0.891
-##  9     0 com3  com5     16.2      9.72    1.66            0.780
-## 10     0 com4  com5      8.00     5.32    1.50            0.832
+##  1     0 com1  com2     15.3      9.98    1.53            0.822
+##  2     0 com1  com3      9.98     7.41    1.35            0.884
+##  3     0 com2  com3     10.5      6.64    1.59            0.805
+##  4     0 com1  com4     10.7      7.28    1.46            0.845
+##  5     0 com2  com4     10.6      6.22    1.71            0.763
+##  6     0 com3  com4      5.73     3.86    1.48            0.839
+##  7     0 com1  com5     17.2     11.2     1.54            0.821
+##  8     0 com2  com5      6.37     4.72    1.35            0.884
+##  9     0 com3  com5     15.9      9.60    1.66            0.780
+## 10     0 com4  com5      7.04     4.68    1.50            0.832
 ## # ℹ 35 more rows
 ## # ℹ 1 more variable: region_similarity <dbl>
 # pairwise phylogenetic diversity
@@ -142,7 +168,7 @@ hill_phylo_parti_pairwise(comm, tree, q = 0, show_warning = FALSE, .progress = F
 
 # Licenses
 
-Licensed under the [MIT license](LICENSE). ([More information
+Licensed under the [MIT license](LICENSE.md). ([More information
 here](https://en.wikipedia.org/wiki/MIT_License).)
 
 # Citation
@@ -167,13 +193,17 @@ obtained by running `citation('hillR')` in R.
  }
 ```
 
-# Reference
+# References
 
 - [Chao, Anne, Chun-Huo Chiu, and Lou Jost. “Unifying Species Diversity,
   Phylogenetic Diversity, Functional Diversity, and Related Similarity
   and Differentiation Measures Through Hill Numbers.” Annual Review of
   Ecology, Evolution, and Systematics 45, no. 1 (2014): 297–324.
   doi:10.1146/annurev-ecolsys-120213-091540.](https://doi.org/10.1146/annurev-ecolsys-120213-091540)
+- Chao, Anne, Chun-Huo Chiu, and Lou Jost. “Phylogenetic Diversity
+  Measures Based on Hill Numbers.” Philosophical Transactions of the
+  Royal Society B 365, no. 1558 (2010): 3599–3609.
+  <doi:10.1098/rstb.2010.0272>.
 - [Chiu, Chun-Huo, and Anne Chao. “Distance-Based Functional Diversity
   Measures and Their Decomposition: A Framework Based on Hill Numbers.”
   PLoS ONE 9, no. 7 (July 7, 2014): e100014.
