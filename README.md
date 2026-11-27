@@ -25,7 +25,7 @@ To install this package, run the following code:
 
 ``` r
 install.packages("hillR")
-# or install from Github
+# or install from GitHub
 install.packages("hillR", repos = c('https://daijiang.r-universe.dev', 'https://cloud.r-project.org'))
 ```
 
@@ -182,6 +182,6 @@ obtained by running `citation('hillR')` in R.
 # Contributing
 
 Contributions are welcome. You can provide comments and feedback or ask
-questions by filing an issue on Github
+questions by filing an issue on GitHub
 [here](https://github.com/daijiang/hillR/issues) or making pull
 requests.

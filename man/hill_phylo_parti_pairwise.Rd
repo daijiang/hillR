@@ -24,7 +24,7 @@ as columns. Values must be non-negative abundances (or 0/1 for presence/absence)
 \item{tree}{A phylogeny with class 'phylo'.}
 
 \item{q}{Hill number, \code{q} = 0 (default) to get species richness,
-\code{q} = 1 to get shannon entropy, \code{q} = 2 will give inverse Simpson.}
+\code{q} = 1 to get the exponential of Shannon entropy, \code{q} = 2 will give inverse Simpson.}
 
 \item{output}{output type: data.frame (default) or matrix. If matrix, then this function will return a list of matrices.}
 

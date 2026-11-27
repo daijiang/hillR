@@ -21,7 +21,7 @@ as columns. Values must be non-negative abundances (or 0/1 for presence/absence)
 (\code{NA}) are not allowed.}
 
 \item{q}{Hill number, \code{q} = 0 (default) to get species richness,
-\code{q} = 1 to get shannon entropy, \code{q} = 2 will give inverse Simpson.}
+\code{q} = 1 to get the exponential of Shannon entropy, \code{q} = 2 will give inverse Simpson.}
 
 \item{rel_then_pool}{default is \code{TRUE.} Abundance of species are first changed to relative abundance within sites,
 then pooled into one assemblage. If \code{FALSE}, sites are pooled first, then change abundance of species

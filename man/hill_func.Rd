@@ -32,7 +32,7 @@ object or a matrix, with species names as labels). In both cases, species are ma
 columns of \code{comm} by name.}
 
 \item{q}{Hill number, \code{q} = 0 (default) to get species richness,
-\code{q} = 1 to get shannon entropy, \code{q} = 2 will give inverse Simpson.}
+\code{q} = 1 to get the exponential of Shannon entropy, \code{q} = 2 will give inverse Simpson.}
 
 \item{base}{Deprecated and ignored. Hill numbers do not depend on the base of the logarithm;
 previous versions returned incorrect values when \code{base} was not \code{exp(1)}.}

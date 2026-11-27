@@ -9,7 +9,7 @@ NULL
 #'   as columns. Values must be non-negative abundances (or 0/1 for presence/absence); missing values
 #'   (\code{NA}) are not allowed.
 #' @param q Hill number, \code{q} = 0 (default) to get species richness,
-#'   \code{q} = 1 to get shannon entropy, \code{q} = 2 will give inverse Simpson.
+#'   \code{q} = 1 to get the exponential of Shannon entropy, \code{q} = 2 will give inverse Simpson.
 #' @param MARGIN default is 1, if sites are columns, set \code{MARGIN} to 2.
 #' @param base Deprecated and ignored. Hill numbers do not depend on the base of the logarithm;
 #'   previous versions returned incorrect values when \code{base} was not \code{exp(1)}.

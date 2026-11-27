@@ -32,7 +32,7 @@ object or a matrix, with species names as labels). In both cases, species are ma
 columns of \code{comm} by name.}
 
 \item{q}{Hill number, \code{q} = 0 (default) to get species richness,
-\code{q} = 1 to get shannon entropy, \code{q} = 2 will give inverse Simpson.}
+\code{q} = 1 to get the exponential of Shannon entropy, \code{q} = 2 will give inverse Simpson.}
 
 \item{rel_then_pool}{default is \code{TRUE.} Abundance of species are first changed to relative abundance within sites,
 then pooled into one assemblage. If \code{FALSE}, sites are pooled first, then change abundance of species

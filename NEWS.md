@@ -4,7 +4,7 @@
 
 - `base` is deprecated and ignored (with a warning when a value other than `exp(1)` is supplied). Hill numbers do not depend on the base of the logarithm, and previous versions returned incorrect values when `base` was not `exp(1)`.
 - `hill_func_parti_pairwise()` computes trait distances once from all species and uses them for every pair, instead of recomputing (Gower or scaled Euclidean) distances for each pair. Results now match `hill_func_parti()` with the same distance matrix.
-- `hill_taxa_parti_pairwise()` and `hill_phylo_parti_pairwise()` now honour `rel_then_pool = FALSE` (it was silently ignored).
+- `hill_taxa_parti_pairwise()` and `hill_phylo_parti_pairwise()` now honor `rel_then_pool = FALSE` (it was silently ignored).
 - `hill_func()` and `hill_func_parti(traits_as_is = TRUE)` match species to traits by name. Previously results were wrong when the rows of `traits` (or the distance matrix) were not in the same order as the columns of `comm`.
 - `hill_func()` and `hill_phylo()` keep sites without species and return `NA` for them, so the output always lines up with the rows of `comm`. `hill_taxa()` returns `NA` for such sites also when `comm` has no row names, and with `MARGIN = 2` no longer drops them.
 - `hill_phylo_parti(check_data = FALSE)` applies `rel_then_pool`.
