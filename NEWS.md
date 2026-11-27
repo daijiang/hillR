@@ -8,6 +8,7 @@
 - `hill_func()` and `hill_func_parti(traits_as_is = TRUE)` match species to traits by name. Previously results were wrong when the rows of `traits` (or the distance matrix) were not in the same order as the columns of `comm`.
 - `hill_func()` and `hill_phylo()` keep sites without species and return `NA` for them, so the output always lines up with the rows of `comm`. `hill_taxa()` returns `NA` for such sites also when `comm` has no row names, and with `MARGIN = 2` no longer drops them.
 - `hill_phylo_parti(check_data = FALSE)` applies `rel_then_pool`.
+- All functions stop with a clear error when `comm` contains missing (`NA`) or infinite values. Previously `hill_taxa()` silently returned wrong values for such sites (richness 0, and 1 or `Inf` for `q > 0`), and the other functions failed with "missing value where TRUE/FALSE needed".
 - With `pairs = "full"`, the diagonal of the pairwise functions compares each site with itself (beta diversity and similarities of 1) instead of being set to 1 for all measures.
 
 ## Bug fixes

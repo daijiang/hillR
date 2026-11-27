@@ -5,7 +5,9 @@ NULL
 #'
 #' Calculate taxonomic diversity for each site (alpha diversity).
 #'
-#' @param comm A data frame of vegetation data. Sites as rows, species as columns.
+#' @param comm A data frame or matrix of community data (e.g. vegetation data). Sites as rows, species
+#'   as columns. Values must be non-negative abundances (or 0/1 for presence/absence); missing values
+#'   (\code{NA}) are not allowed.
 #' @param q Hill number, \code{q} = 0 (default) to get species richness,
 #'   \code{q} = 1 to get shannon entropy, \code{q} = 2 will give inverse Simpson.
 #' @param MARGIN default is 1, if sites are columns, set \code{MARGIN} to 2.
@@ -37,22 +39,22 @@ hill_taxa <- function(comm, q = 0, MARGIN = 1, base = exp(1)) {
   } else if (MARGIN == 2) {
     comm <- t(comm) # sites as rows from here on
   }
-  if (any(comm < 0, na.rm = TRUE))
+  if (any(comm < 0))
     stop("Negative value in comm data")
 
-  total <- rowSums(comm, na.rm = TRUE)
+  total <- rowSums(comm)
   empty <- total == 0
   if (any(empty) && q != 0)
     warning("Some sites do not have any species, return NA for them")
 
   if (q == 0) {
-    hill <- rowSums(comm > 0, na.rm = TRUE) # richness
+    hill <- rowSums(comm > 0) # richness
   } else {
     p <- comm / total # relative abundance
     if (q == 1) {
-      hill <- exp(-rowSums(xlogx(p), na.rm = TRUE)) # exp(Shannon entropy)
+      hill <- exp(-rowSums(xlogx(p))) # exp(Shannon entropy)
     } else {
-      hill <- rowSums(pow0(p, q), na.rm = TRUE)^(1 / (1 - q))
+      hill <- rowSums(pow0(p, q))^(1 / (1 - q))
     }
     hill[empty] <- NA
   }

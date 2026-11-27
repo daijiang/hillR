@@ -14,7 +14,9 @@ hill_taxa_parti(
 )
 }
 \arguments{
-\item{comm}{A data frame of vegetation data. Sites as rows, species as columns.}
+\item{comm}{A data frame or matrix of community data (e.g. vegetation data). Sites as rows, species
+as columns. Values must be non-negative abundances (or 0/1 for presence/absence); missing values
+(\code{NA}) are not allowed.}
 
 \item{q}{Hill number, \code{q} = 0 (default) to get species richness,
 \code{q} = 1 to get shannon entropy, \code{q} = 2 will give inverse Simpson.}

@@ -18,7 +18,9 @@ hill_func(
 )
 }
 \arguments{
-\item{comm}{A data frame of vegetation data. Sites as rows, species as columns.}
+\item{comm}{A data frame or matrix of community data (e.g. vegetation data). Sites as rows, species
+as columns. Values must be non-negative abundances (or 0/1 for presence/absence); missing values
+(\code{NA}) are not allowed.}
 
 \item{traits}{A data frame of species functional traits data. Species as rows, traits as columns.
 It can include both continuous and categorical data. It will be transformed into a distance

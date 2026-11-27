@@ -17,7 +17,9 @@ hill_phylo_parti_pairwise(
 )
 }
 \arguments{
-\item{comm}{A data frame of vegetation data. Sites as rows, species as columns.}
+\item{comm}{A data frame or matrix of community data (e.g. vegetation data). Sites as rows, species
+as columns. Values must be non-negative abundances (or 0/1 for presence/absence); missing values
+(\code{NA}) are not allowed.}
 
 \item{tree}{A phylogeny with class 'phylo'.}
 

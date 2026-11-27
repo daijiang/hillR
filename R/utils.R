@@ -14,11 +14,20 @@ warn_base <- function(base) {
 }
 
 #' Convert community data to a numeric matrix
+#'
+#' All hill_*() functions start with this, so they treat input the same way:
+#' missing or infinite values are an error. A missing abundance is ambiguous
+#' (absent? not surveyed?), and silently treating it as 0 could bias results.
 #' @noRd
 as_comm_matrix <- function(comm) {
   comm <- as.matrix(comm)
   if (is.logical(comm)) storage.mode(comm) <- "double"
-  if (!is.numeric(comm)) stop("comm must contain numeric values")
+  if (!is.numeric(comm)) stop("comm must contain numeric values", call. = FALSE)
+  if (anyNA(comm))
+    stop("comm contains missing values (NA). Replace them (e.g. with 0 where a species ",
+         "is absent) or remove the affected sites or species.", call. = FALSE)
+  if (length(comm) && any(is.infinite(range(comm))))
+    stop("comm contains infinite values", call. = FALSE)
   comm
 }
 
