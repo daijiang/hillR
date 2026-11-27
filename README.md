@@ -168,8 +168,9 @@ hill_phylo_parti_pairwise(comm, tree, q = 0, show_warning = FALSE, .progress = F
 
 # Licenses
 
-Licensed under the [MIT license](LICENSE.md). ([More information
-here](https://en.wikipedia.org/wiki/MIT_License).)
+Licensed under the [MIT
+license](https://github.com/daijiang/hillR/blob/master/LICENSE.md).
+([More information here](https://en.wikipedia.org/wiki/MIT_License).)
 
 # Citation
 
